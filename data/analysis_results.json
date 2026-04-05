@@ -1,0 +1,37 @@
+{
+  "panel_hospitals": 165,
+  "panel_records": 825,
+  "deficit_rates": {
+    "2019": "35.2",
+    "2020": "46.7",
+    "2021": "26.1",
+    "2022": "29.7",
+    "2023": "69.1"
+  },
+  "counterfactual_rates": {
+    "2019": "35.2",
+    "2020": "81.2",
+    "2021": "83.6",
+    "2022": "73.9",
+    "2023": "86.7"
+  },
+  "subsidy_total_trillion": {
+    "2019": "0.203",
+    "2020": "0.685",
+    "2021": "2.159",
+    "2022": "1.100",
+    "2023": "0.530"
+  },
+  "cost_increase_total_trillion": "6.773",
+  "labor_share_of_increase": "48.1",
+  "material_share_of_increase": "34.9",
+  "admin_share_of_increase": "16.9",
+  "gb_auc": "0.857",
+  "top_shap_features": [
+    "material_ratio",
+    "labor_ratio",
+    "is_university",
+    "admin_ratio",
+    "year_dummy"
+  ]
+}

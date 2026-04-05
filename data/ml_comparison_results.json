@@ -1,0 +1,124 @@
+{
+  "cv_results": {
+    "Logistic Regression": {
+      "AUC": 0.775,
+      "F1": 0.617,
+      "Accuracy": 0.719
+    },
+    "Random Forest": {
+      "AUC": 0.86,
+      "F1": 0.718,
+      "Accuracy": 0.78
+    },
+    "Gradient Boosting": {
+      "AUC": 0.857,
+      "F1": 0.726,
+      "Accuracy": 0.787
+    },
+    "XGBoost": {
+      "AUC": 0.86,
+      "F1": 0.715,
+      "Accuracy": 0.777
+    }
+  },
+  "temporal_results": {
+    "Logistic Regression": {
+      "AUC": 0.707,
+      "F1": 0.478,
+      "Accuracy": 0.497,
+      "Precision": 0.844,
+      "Recall": 0.333
+    },
+    "Random Forest": {
+      "AUC": 0.809,
+      "F1": 0.582,
+      "Accuracy": 0.582,
+      "Precision": 0.941,
+      "Recall": 0.421
+    },
+    "Gradient Boosting": {
+      "AUC": 0.78,
+      "F1": 0.659,
+      "Accuracy": 0.636,
+      "Precision": 0.935,
+      "Recall": 0.509
+    },
+    "XGBoost": {
+      "AUC": 0.805,
+      "F1": 0.632,
+      "Accuracy": 0.618,
+      "Precision": 0.947,
+      "Recall": 0.474
+    }
+  },
+  "baseline_results": {
+    "Year only": {
+      "AUC": 0.659,
+      "F1": 0.45
+    },
+    "Material ratio only": {
+      "AUC": 0.636,
+      "F1": 0.474
+    },
+    "Year + Material ratio": {
+      "AUC": 0.689,
+      "F1": 0.542
+    },
+    "Cost ratios only (3)": {
+      "AUC": 0.777,
+      "F1": 0.641
+    },
+    "All 11 features": {
+      "AUC": 0.857,
+      "F1": 0.726
+    }
+  },
+  "shap_full": {
+    "Material Cost Ratio": 0.777,
+    "Labor Cost Ratio": 0.729,
+    "University Hospital": 0.537,
+    "Admin Cost Ratio": 0.479,
+    "Year (0=2019)": 0.377,
+    "Debt Ratio": 0.359,
+    "Subsidy Ratio": 0.209,
+    "Log Revenue": 0.15,
+    "Log Beds": 0.078,
+    "Public Hospital": 0.023,
+    "Tertiary Hospital": 0.0
+  },
+  "shap_temporal": {
+    "Material Cost Ratio": 0.888,
+    "Labor Cost Ratio": 0.671,
+    "University Hospital": 0.691,
+    "Admin Cost Ratio": 0.468,
+    "Year (0=2019)": 0.149,
+    "Debt Ratio": 0.464,
+    "Subsidy Ratio": 0.27,
+    "Log Revenue": 0.165,
+    "Log Beds": 0.124,
+    "Public Hospital": 0.047,
+    "Tertiary Hospital": 0.0
+  },
+  "group_cv_results": {
+    "Logistic Regression": {
+      "AUC": 0.776,
+      "F1": 0.636,
+      "Accuracy": 0.732
+    },
+    "Random Forest": {
+      "AUC": 0.831,
+      "F1": 0.676,
+      "Accuracy": 0.75
+    },
+    "Gradient Boosting": {
+      "AUC": 0.84,
+      "F1": 0.704,
+      "Accuracy": 0.771
+    },
+    "XGBoost": {
+      "AUC": 0.842,
+      "F1": 0.708,
+      "Accuracy": 0.771
+    }
+  }
+}
