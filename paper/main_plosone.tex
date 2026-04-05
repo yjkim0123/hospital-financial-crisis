@@ -1,0 +1,1091 @@
+% main_peerj.tex -- PeerJ submission: Korean Hospital Financial Crisis
+% Compile: pdflatex -> bibtex -> pdflatex -> pdflatex
+\documentclass[12pt]{article}
+
+% ---- Packages ----
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{CJKutf8}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{lineno}
+\usepackage{tabularx}
+\usepackage{threeparttable}
+\usepackage[capitalise,noabbrev]{cleveref}
+\usepackage[numbers]{natbib}
+\usepackage[a4paper, margin=1in]{geometry}
+\usepackage{setspace}
+\usepackage{authblk}
+
+% ---- Line numbering (required by PeerJ) ----
+\linenumbers
+\doublespacing
+
+% ---- Korean text macro ----
+\newcommand{\kr}[1]{\begin{CJK}{UTF8}{nanummj}#1\end{CJK}}
+
+% ---- Graphics path ----
+\graphicspath{{../figures/}}
+
+% ---- Hyperref setup ----
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue
+}
+
+% ---- Title ----
+\title{Revenue Growth, Profit Collapse: The Post-Subsidy Financial Crisis in Korean Hospitals (2019--2023)}
+
+% ---- Authors and affiliations ----
+\author[1]{Yongjun Kim}
+\author[2,*]{Eun Jung Sun}
+\affil[1]{Department of Software, Ajou University, Suwon 16499, Republic of Korea}
+\affil[2]{Department of Accounting, College of Economics and Business Administration, Hannam University, Daejeon 34430, Republic of Korea}
+\affil[*]{Corresponding author: Eun Jung Sun (belle@hnu.kr)}
+
+\date{}
+
+\begin{document}
+
+\maketitle
+
+% ================================================================
+% ABSTRACT
+% ================================================================
+\begin{abstract}
+Korean hospitals experienced an unprecedented financial paradox between 2019 and 2023: revenues grew substantially while profitability collapsed.
+We analyze a balanced panel of 165 hospitals (27 tertiary, 138 general) using publicly disclosed financial data, yielding 825 hospital-year observations.
+The deficit rate surged from 35.2\% to 69.1\% (McNemar $p = 4.91 \times 10^{-11}$), driven by what we term a revenue--cost scissors effect: revenue grew 23.1\% while costs grew 29.7\%.
+Labor costs accounted for 48.1\% of the 6.771 trillion KRW cost increase.
+Counterfactual analysis shows that COVID-19 subsidies masked financial distress---without them, the 2021 deficit rate would have been 83.6\% rather than 26.1\%.
+Panel fixed effects regression confirms the COVID period had no significant effect on deficits after controlling for financial structure ($p = 0.663$), while the post-subsidy period increased deficit probability by 13.6 percentage points ($p = 0.003$).
+Interrupted time series analysis corroborates this finding, estimating a 28.9 percentage point post-subsidy increase ($p < 0.001$), though based on a limited pre-intervention period (2019 only).
+Gradient Boosting models predict deficits with AUC = 0.861, with material and labor cost ratios as dominant features.
+These findings indicate that while emergency subsidies successfully stabilized hospital finances, underlying structural cost pressures require sustained policy attention.
+\end{abstract}
+
+\textbf{Keywords:} Hospital finance, COVID-19, financial distress, government subsidy, Korean healthcare, machine learning, cost structure, panel data analysis, panel fixed effects, interrupted time series.
+
+% ================================================================
+% INTRODUCTION
+% ================================================================
+\section{Introduction}
+The COVID-19 pandemic disrupted healthcare systems worldwide, creating simultaneous pressures on clinical capacity and financial viability~\citep{who2020covid, cutler2020covid}.
+Hospitals faced a dual shock: surging demand for COVID-19 care and plummeting revenue from deferred elective procedures~\citep{khullar2020covid, aha2020hospitals}.
+Governments responded with emergency subsidies to stabilize hospital finances during the acute phase~\citep{gidwani2023changes}.
+In South Korea, the government channeled substantial pandemic-related transfers to hospitals, recorded in their financial statements as donation revenue (\kr{기부금수익}).
+
+While the immediate crisis has been well documented, a more troubling pattern has emerged in the post-subsidy period.
+As emergency funding receded after 2022, Korean hospitals confronted a financial reality that was arguably worse than the pandemic itself.
+The deficit rate among Korean hospitals, which had appeared to recover to 26.1\% in 2021 (down from 46.7\% in 2020), surged to 69.1\% by 2023---nearly double the pre-pandemic baseline of 35.2\%.
+This trajectory raises a fundamental question about whether the apparent pandemic-era recovery was genuine or merely an artifact of temporary government support.
+
+The Korean hospital sector provides a particularly informative case study for several reasons.
+First, South Korea maintains one of the most fee-regulated healthcare markets among OECD nations.
+The National Health Insurance Service (NHIS) covers approximately 97\% of the population under a single-payer system, with fee schedules set through annual negotiations between provider associations and the insurer~\citep{oecd2023health}.
+These administered prices constrain hospitals' ability to pass cost increases to patients, creating a structural asymmetry between cost dynamics (market-driven) and revenue dynamics (policy-driven).
+Second, Korean hospitals face rapid cost escalation driven by multiple concurrent forces: labor shortages exacerbated by low birth rates and an aging population, mandatory staffing ratio increases, minimum wage growth, and expanding treatment complexity associated with an increasingly elderly patient population.
+Third, the Korean government requires hospitals above a certain size to publicly disclose audited financial statements through the KHIDI portal, providing unusually rich and granular panel data for systematic analysis---a level of transparency rare in international comparisons.
+
+The scale of government intervention during the pandemic was substantial.
+Between 2020 and 2022, the Korean government allocated trillions of won in COVID-19-related transfers to hospitals, covering costs related to dedicated COVID-19 beds, protective equipment, testing infrastructure, and lost revenue from reduced elective procedures.
+These transfers were recorded in hospital financial statements under the donation revenue line item (\kr{기부금수익}), an accounting choice that would later complicate the assessment of underlying financial health.
+
+Most existing studies of COVID-19's financial impact on hospitals focus on the acute phase (2020--2021) and predominantly examine the U.S.\ context~\citep{khullar2020covid, gidwani2023changes, kaufman2016rising}.
+The American experience, while instructive, differs from the Korean case in important ways: U.S.\ hospitals have greater pricing flexibility, a different payer mix, and received emergency support through mechanisms like the Provider Relief Fund that were structured differently from Korean donation revenue transfers.
+Studies of Korean hospital finances during the pandemic similarly concentrate on the early period~\citep{lee2024impact}, typically covering 2016--2021 at most.
+A critical gap exists in understanding the post-subsidy trajectory---what happens when emergency support ends but the structural cost pressures that accumulated during the pandemic remain.
+This gap is not merely academic; it has direct policy relevance as the Korean government debates healthcare spending reforms and the sustainability of hospital finances in an era of rapid population aging~\citep{korea2024budget}.
+
+We address this gap with a five-year balanced panel analysis spanning 2019--2023, covering 165 hospitals (27 tertiary referral hospitals and 138 general hospitals) observed consistently across all five years.
+We employ panel fixed effects regression, interrupted time series analysis, and machine learning with SHAP-based interpretability to provide both econometric identification and predictive modeling of the financial crisis.
+Our contributions are fourfold:
+
+\begin{enumerate}
+\item We document what we term the \emph{revenue--cost scissors} effect: a pattern where revenue growth (+23.1\%) systematically trails cost growth (+29.7\%), producing progressive margin compression from +1.83\% to $-$3.39\%.
+\item We construct counterfactual deficit trajectories showing that the 2021 ``recovery'' was entirely subsidy-driven, with the true (subsidy-adjusted) deficit rate reaching 83.6\% rather than the observed 26.1\%.
+\item We provide econometric confirmation through panel fixed effects regression and interrupted time series analysis that the COVID period itself had no statistically significant effect on hospital deficits after controlling for financial structure ($p = 0.663$), while the post-subsidy period produced large and significant increases in deficit probability (fixed effects: $+13.6$ pp, $p = 0.003$; ITS: $+28.9$ pp, $p < 0.001$).
+\item We apply machine learning models (Gradient Boosting, Random Forest, Logistic Regression) with SHAP-based interpretability to identify the structural cost factors most predictive of hospital deficits, finding that material and labor cost ratios dominate, while subsidies serve as the primary protective factor.
+\end{enumerate}
+
+The remainder of this paper is organized as follows.
+Section~2 reviews related work on hospital financial distress and COVID-19's economic impact.
+Section~3 describes our data and methodology.
+Section~4 presents results from six experiments.
+Section~5 discusses implications and policy recommendations.
+Section~6 concludes with limitations and future directions.
+
+
+% ================================================================
+% BACKGROUND
+% ================================================================
+\section{Background}
+
+\subsection{COVID-19 and Hospital Financial Performance}
+The financial impact of COVID-19 on hospitals has been studied extensively, with the majority of research focusing on the United States.
+Khullar et al.~\citep{khullar2020covid} documented early pandemic revenue losses as elective procedures were suspended across the country, estimating that many hospitals faced operating margin declines of 200--300\% relative to pre-pandemic levels.
+The American Hospital Association estimated that U.S.\ hospitals lost over \$200 billion in revenue during the first half of 2020 alone~\citep{aha2020hospitals}, driven by a combination of elective procedure cancellations, reduced emergency department visits, and increased costs for personal protective equipment and staffing.
+Gidwani and Damberg~\citep{gidwani2023changes} analyzed changes in U.S.\ hospital financial performance during the COVID-19 public health emergency, documenting that while federal relief funds stabilized hospital balance sheets, the recovery was uneven across hospital types.
+Cutler and Summers~\citep{cutler2020covid} estimated the total economic cost of the pandemic at \$16 trillion for the United States alone, with healthcare sector disruption---including both direct costs and foregone revenue---constituting a significant share.
+Kaufman et al.~\citep{kaufman2016rising} had previously documented the rising rate of rural hospital closures in the United States, suggesting that COVID-19 amplified pre-existing financial fragility rather than creating it de novo.
+
+Outside the U.S., the OECD documented substantial cross-country variation in pandemic financial impacts~\citep{oecd2021health, oecd2023health}.
+A key finding was that countries with more regulated fee schedules experienced tighter margin compression because hospitals could not adjust prices to offset cost increases.
+This observation is directly relevant to the Korean context, where the NHIS fee schedule constrains hospital pricing, and where hospitals cannot freely set charges for insured services.
+The OECD also noted that countries with higher pre-pandemic hospital utilization rates experienced larger disruptions, as the opportunity cost of reallocating capacity to COVID-19 care was greater.
+
+\subsection{Korean Hospital Finance Literature}
+The financial health of Korean hospitals has been a persistent policy concern predating the pandemic.
+South Korea's healthcare system is characterized by a high proportion of private hospital ownership (approximately 90\% of hospital beds are privately operated), combined with a public single-payer insurance system that controls reimbursement rates.
+This creates a structural tension: hospitals operate as private enterprises but face publicly administered prices for the majority of their revenue.
+Studies have consistently documented high deficit rates among tertiary hospitals and university-affiliated institutions, driven by the costs of maintaining advanced clinical capabilities, teaching missions, and research infrastructure that are not fully reflected in fee schedule reimbursements.
+
+Lee~\citep{lee2024impact} analyzed the financial impact of COVID-19 on 255 Korean general hospitals from 2016 to 2021, finding that operating margins worsened after the pandemic onset and that the impact differed by location, hospital type, and ownership.
+They noted that the pandemic disproportionately affected hospitals in metropolitan areas that had higher baseline volumes of elective procedures.
+However, this study predates the critical 2022--2023 period when subsidies were withdrawn, leaving the post-subsidy trajectory unexamined.
+The Health Insurance Review and Assessment Service (HIRA) has published periodic reports on hospital financial status~\citep{hcfmupdates2023}, but these reports focus on aggregate trends rather than hospital-level panel analysis.
+
+Korean hospital financial analysis faces a distinctive institutional feature: government COVID-19 subsidies were recorded as ``donation revenue'' (\kr{기부금수익}) in hospital financial statements, rather than as a separate government transfer line item.
+This accounting treatment---a consequence of existing chart-of-accounts conventions rather than deliberate obfuscation---complicates the assessment of operational financial health, as headline net income figures conflate operating performance with temporary government support.
+An analyst examining the 2021 financial statements of a Korean hospital might conclude that the hospital returned to profitability, when in reality the apparent profit was entirely attributable to government transfers that would not recur.
+
+\subsection{Subsidy Dependency and Soft Budget Constraints}
+The concept of soft budget constraints, originally developed by Kornai~\citep{kornai1986soft} in the context of socialist enterprises, provides a theoretical lens for understanding the dynamics of government support.
+Kornai observed that when enterprises expect to be rescued from financial distress through government intervention, they face weakened incentives for cost control, efficiency improvement, and structural reform.
+The soft budget constraint creates a moral hazard: organizations take on more risk and invest less in cost discipline because they anticipate that losses will be socialized.
+While originally applied to state-owned enterprises in planned economies, the concept has been extended to healthcare organizations in mixed economies, where government bailouts and emergency funding can create similar incentive distortions.
+
+Dafny~\citep{dafny2005hospital} demonstrated that hospitals respond strategically to financial incentives embedded in reimbursement systems, adjusting their behavior---including coding practices, service mix, and investment decisions---in response to price signals.
+Berwick and Hackbarth~\citep{berwick2012eliminating} documented the substantial waste embedded in U.S.\ healthcare spending, arguing that payment reforms should be designed to create incentives for efficiency rather than merely compensating for costs.
+These findings suggest that the design of subsidy programs---not just their magnitude---matters for long-term financial health.
+
+The Korean experience during 2020--2022 raises the possibility that pandemic subsidies, while unquestionably necessary for immediate stabilization, may have delayed structural adjustments that would have otherwise been forced by financial pressure.
+During the subsidy period, hospitals continued to expand staffing and absorb cost increases without facing the full financial consequences, because government transfers covered the growing gap between costs and operating revenue.
+As subsidies receded in 2023, the accumulated cost pressures---particularly in labor, where commitments are difficult to reverse---became fully visible, producing an acute financial crisis.
+No prior study has quantified this subsidy masking effect or constructed counterfactual deficit trajectories for Korean hospitals, which is a primary contribution of our work.
+
+\subsection{Financial Distress Prediction}
+Financial distress prediction has a long history in corporate finance, beginning with Altman's~\citep{altman1968financial} Z-score model, which used a linear combination of five financial ratios to discriminate between bankrupt and non-bankrupt firms with high accuracy.
+Ohlson~\citep{ohlson1980financial} extended this work with a logistic regression model that relaxed the normality and equal-covariance assumptions of discriminant analysis.
+These foundational works established that financial ratios---particularly those capturing profitability, leverage, and liquidity---contain substantial predictive information about financial distress.
+
+Modern approaches employ machine learning techniques that can capture nonlinear relationships and interactions among financial variables.
+Random Forests~\citep{breiman2001random} aggregate predictions across many decision trees to reduce overfitting, while Gradient Boosting~\citep{friedman2001greedy} sequentially builds trees to correct the errors of previous iterations (see also Chen and Guestrin~\citep{chen2016xgboost} for the related XGBoost variant).
+Hastie et al.~\citep{hastie2009elements} provide a systematic treatment of these and related ensemble methods.
+A critical challenge in applying these models is interpretability: while tree ensembles often outperform linear models in predictive accuracy, understanding \emph{why} a particular prediction was made is important for policy and management applications.
+SHAP (SHapley Additive exPlanations)~\citep{lundberg2017unified}, building on Shapley's~\citep{shapley1953value} game-theoretic framework for fair value allocation, addresses this challenge by decomposing each prediction into additive contributions from individual features.
+
+Applications of machine learning to hospital financial distress prediction remain limited.
+Most studies of hospital financial performance use traditional regression models with a small number of financial ratios, without systematically exploring which features are most important or how they interact.
+The hospital context also differs from the corporate bankruptcy prediction setting in important ways: hospitals (particularly public and university-affiliated ones) can operate at a deficit for extended periods through cross-subsidization, government support, or endowment drawdowns, making the dynamics of distress different from those of for-profit corporations.
+We contribute to this literature by applying interpretable machine learning to hospital-level panel data, identifying the specific cost structure features that drive deficit risk and quantifying the protective effect of government subsidies.
+
+% ================================================================
+% MATERIALS AND METHODS
+% ================================================================
+\section{Materials and Methods}
+
+\subsection{Data Source}
+We use hospital financial disclosure data from the Korea Health Industry Development Institute (KHIDI), commonly known by its Korean name as the Health Industry Statistics Portal Agency (HASPA, \kr{한국보건산업진흥원}).
+Under Article 62 of the Korean Medical Service Act, hospitals with 300 or more beds are required to publicly disclose audited financial statements annually.
+These disclosures, available through the KHIDI online portal, include a detailed balance sheet and income statement, comprising 236 distinct financial line items per hospital per year.
+The granularity of these disclosures is unusual by international standards: in addition to top-line revenue and expense figures, the data include detailed breakdowns of cost categories (labor, materials, depreciation, administrative), revenue sources (medical services, non-medical revenue, donation/subsidy revenue), and balance sheet items (assets, liabilities, equity components).
+All financial data are reported in Korean Won (KRW) and are based on audited financial statements prepared in accordance with Korean accounting standards for non-profit organizations.
+
+\subsection{Panel Construction}
+We construct a balanced panel by identifying all hospitals that (1) are classified as either tertiary referral hospitals (\kr{상급종합병원}) or general hospitals (\kr{종합병원}) under the Korean Medical Service Act and (2) reported financial data continuously for all five years from 2019 to 2023.
+The balanced panel design ensures that all comparisons across years are based on the same set of institutions, eliminating compositional effects that could arise from hospital entry or exit.
+This yields a panel of 165 hospitals: 27 tertiary referral hospitals (designated by the Ministry of Health and Welfare based on clinical capabilities, teaching functions, and research output) and 138 general hospitals (institutions with 100 or more beds and at least seven clinical departments).
+Observed across 5 years, the panel produces 825 hospital-year observations, each with 236 financial line items.
+Table~\ref{tab:panel_summary} summarizes the panel composition.
+
+We note that the 165-hospital panel represents the universe of consistently reporting tertiary and general hospitals rather than a sample, so statistical tests should be interpreted in the context of testing whether observed patterns are distinguishable from random variation rather than in the context of generalizing from a sample to a population.
+
+\begin{table}[!ht]
+\centering
+\caption{Panel Composition Summary.}
+\label{tab:panel_summary}
+\begin{threeparttable}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Category} & \textbf{Count} & \textbf{\%} \\
+\midrule
+\multicolumn{3}{l}{\textit{Hospital Type}} \\
+\quad Tertiary referral & 27 & 16.4 \\
+\quad General & 138 & 83.6 \\
+\midrule
+\multicolumn{3}{l}{\textit{Establishment Type}} \\
+\quad Medical corporation (\kr{의료법인}) & 74 & 44.8 \\
+\quad Public (\kr{공립}) & 42 & 25.5 \\
+\quad University (\kr{학교법인}) & 35 & 21.2 \\
+\quad Other & 14 & 8.5 \\
+\midrule
+\multicolumn{3}{l}{\textit{Panel Dimensions}} \\
+\quad Hospitals & 165 & --- \\
+\quad Years & 5 & --- \\
+\quad Observations & 825 & --- \\
+\quad Financial items per obs. & 236 & --- \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}
+\small
+\item Data source: KHIDI/HASPA hospital financial disclosure (2019--2023).
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\subsection{Key Variables}
+We focus on the following financial metrics, all denominated in Korean Won (KRW):
+\begin{itemize}
+\item \textbf{Medical revenue} (\kr{의료수익}): Revenue from clinical services.
+\item \textbf{Medical cost} (\kr{의료비용}): Direct costs of clinical service delivery, comprising labor costs, material costs, and administrative costs.
+\item \textbf{Medical operating margin}: (Medical revenue $-$ Medical cost) / Medical revenue.
+\item \textbf{Net income} (\kr{당기순이익}): Bottom-line profit after all revenue and expenses.
+\item \textbf{Donation revenue} (\kr{기부금수익}): The accounting line item through which government COVID-19 subsidies were recorded.
+\item \textbf{Deficit indicator}: Binary variable equal to 1 if net income $< 0$.
+\end{itemize}
+
+\subsection{Statistical Methods}
+
+\subsubsection{Paired Comparisons}
+Because we observe the same hospitals across years, we use paired statistical tests throughout.
+The Wilcoxon signed-rank test~\citep{wilcoxon1945individual} compares continuous financial metrics between paired years (e.g., 2019 vs.\ 2023) without assuming normality.
+McNemar's test~\citep{mcnemar1947note} compares paired proportions (deficit vs.\ surplus status) across two time points for the same hospitals.
+
+\subsubsection{Group Comparisons}
+For comparisons across hospital types (tertiary vs.\ general) and establishment types (medical corporation, public, university, other), we use chi-square tests for proportions and the Kruskal--Wallis test~\citep{kruskal1952use} for continuous outcomes across three or more groups~\citep{conover1999practical}.
+
+\subsubsection{Counterfactual Deficit Analysis}
+To quantify the masking effect of government subsidies, we construct a counterfactual scenario based on the following logic.
+During the pandemic, hospitals received substantial government transfers that were recorded as donation revenue.
+These transfers inflated reported net income relative to what hospitals would have earned from operations alone.
+To estimate what financial outcomes would have looked like without the pandemic-era subsidy increase, we proceed as follows: for each hospital $i$ in each year $t \in \{2020, 2021, 2022, 2023\}$, we compute
+\begin{equation}
+\text{NI}^{cf}_{i,t} = \text{NI}_{i,t} - (\text{DR}_{i,t} - \text{DR}_{i,2019})
+\end{equation}
+where $\text{NI}_{i,t}$ is observed net income, $\text{DR}_{i,t}$ is observed donation revenue, and $\text{DR}_{i,2019}$ is the hospital's own 2019 donation revenue level.
+Hospital $i$ is classified as counterfactually in deficit if $\text{NI}^{cf}_{i,t} < 0$.
+This approach uses each hospital as its own control, replacing the pandemic-era donation revenue with the pre-pandemic baseline and attributing the difference to government COVID-19 subsidies.
+
+We acknowledge that this approach is an approximation.
+Some donation revenue in post-2019 years may be unrelated to COVID-19, and some government support may have been recorded through other accounting line items.
+Nevertheless, the donation revenue channel captured the bulk of pandemic-related transfers, making this a reasonable first-order estimate of the subsidy masking effect.
+
+\subsection{Panel Fixed Effects Regression}
+We employ panel fixed effects regression to estimate the effect of the COVID and post-subsidy periods on hospital deficit probability while controlling for all time-invariant hospital characteristics.
+The fixed effects approach eliminates confounding from observed and unobserved hospital-level factors that do not change over time (e.g., location, governance structure, teaching mission), strengthening causal interpretation relative to pooled cross-sectional analysis~\citep{wooldridge2010econometric}.
+
+We estimate a linear probability model (LPM) of the form:
+\begin{equation}
+Y_{it} = \alpha_i + \mathbf{X}_{it}'\boldsymbol{\beta} + \boldsymbol{\gamma}' \mathbf{D}_t + \epsilon_{it}
+\label{eq:fe_model}
+\end{equation}
+where $Y_{it}$ is the outcome variable (deficit indicator or net income margin) for hospital $i$ in year $t$, $\alpha_i$ captures hospital fixed effects, $\mathbf{X}_{it}$ is a vector of time-varying financial controls, $\mathbf{D}_t$ represents year or period dummy variables, and $\epsilon_{it}$ is the idiosyncratic error term.
+Standard errors are clustered at the hospital level to account for within-hospital serial correlation~\citep{angrist2009mostly}.
+
+We estimate four specifications with increasing structure:
+\begin{itemize}
+\item \textbf{Model 1}: Deficit indicator regressed on year dummies (2020--2023, with 2019 as reference) and financial controls (labor cost ratio, material cost ratio, debt ratio, subsidy ratio, and log medical revenue).
+\item \textbf{Model 2}: Net income margin regressed on year dummies and the same financial controls, examining profitability dynamics rather than the binary deficit threshold.
+\item \textbf{Model 3}: Deficit indicator regressed on period dummies (COVID+Subsidy period 2020--2022, Post-Subsidy period 2023, with Pre-COVID 2019 as reference) and financial controls, testing whether the COVID and post-subsidy periods have distinct effects on deficit probability.
+\item \textbf{Model 4}: Deficit indicator regressed on period dummies interacted with establishment type (public, university, medical corporation), testing whether the post-subsidy effect varies across governance structures.
+\end{itemize}
+
+The LPM is chosen over nonlinear alternatives (e.g., fixed effects logit) because it provides directly interpretable marginal effects, avoids the incidental parameters problem that biases nonlinear fixed effects estimators in short panels ($T=5$), and yields consistent estimates under standard regularity conditions~\citep{wooldridge2010econometric, angrist2009mostly}.
+A known limitation of the LPM is mechanical heteroskedasticity arising from the binary outcome; we address this through hospital-level clustered standard errors, which are robust to both heteroskedasticity and within-hospital serial correlation.
+
+\subsection{Interrupted Time Series Analysis}
+To complement the fixed effects regression, we employ an interrupted time series (ITS) design that explicitly models the temporal dynamics of the financial crisis~\citep{bernal2017interrupted}.
+The ITS framework is well suited to evaluating the impact of external shocks that occur at known time points, as it models pre-intervention trends and distinguishes between level shifts and slope changes.
+
+We define three periods based on the policy environment: Pre-COVID (2019), COVID+Subsidy (2020--2022), and Post-Subsidy (2023).
+The panel ITS model takes the form:
+\begin{equation}
+Y_{it} = \alpha_i + \beta_1 \text{time}_t + \beta_2 \text{COVID\_sub}_t + \beta_3 \text{Post\_sub}_t + \mathbf{X}_{it}'\boldsymbol{\delta} + \epsilon_{it}
+\label{eq:its_model}
+\end{equation}
+where $\text{time}_t$ captures the pre-existing linear trend, $\text{COVID\_sub}_t$ is an indicator for the COVID+Subsidy period (2020--2022), and $\text{Post\_sub}_t$ is an indicator for the Post-Subsidy period (2023).
+Hospital fixed effects $\alpha_i$ are included, and standard errors are clustered at the hospital level.
+We estimate models both with and without time-varying financial controls $\mathbf{X}_{it}$.
+
+An extended specification separates the pre-existing trend from the post-subsidy level shift:
+\begin{equation}
+Y_{it} = \alpha_i + \beta_1 \text{time}_t + \beta_2 \text{post\_level}_t + \epsilon_{it}
+\label{eq:its_extended}
+\end{equation}
+where $\text{post\_level}_t$ captures the immediate level shift at the post-subsidy transition.
+Because our panel contains only a single post-intervention year (2023), a trend-change interaction term ($\text{time}_t \times \text{post}_t$) would be perfectly collinear with the level shift indicator and is therefore excluded from the estimated specification.
+This model tests whether the 2023 crisis represents a sudden shock (level shift) relative to the pre-existing trajectory.
+
+\subsection{Machine Learning Pipeline}
+
+\subsubsection{Target and Features}
+The prediction target is the binary deficit indicator (net income $< 0$).
+We engineer 11 features from the 236 financial line items, combining ratio-based measures of cost structure and financial position with selected scale and categorical indicators.
+The feature set comprises:
+\begin{itemize}
+\item \textbf{Material cost ratio}: Material costs (pharmaceuticals, medical supplies, equipment) / Medical revenue.
+\item \textbf{Labor cost ratio}: Labor costs / Medical revenue, capturing the share of revenue consumed by personnel expenses.
+\item \textbf{Admin cost ratio}: Administrative and overhead costs / Medical revenue.
+\item \textbf{Subsidy ratio}: Donation revenue / Total revenue, measuring the degree of dependence on government transfers.
+\item \textbf{Debt ratio}: Total liabilities / Total assets, reflecting financial leverage and balance sheet risk.
+\item \textbf{Year}: Included as an integer feature (2019 = 0, \ldots, 2023 = 4) to capture temporal trends in deficit risk.
+\item \textbf{Log revenue}: Natural logarithm of medical revenue, capturing hospital scale effects on deficit risk while compressing the skewed revenue distribution.
+\item \textbf{Log beds}: Natural logarithm of the number of hospital beds, an alternative size indicator reflecting physical capacity.
+\item \textbf{University hospital}: Binary indicator for university-affiliated hospitals (\kr{학교법인}), capturing the structural cost burdens associated with teaching and research missions.
+\item \textbf{Public hospital}: Binary indicator for publicly operated hospitals (\kr{공립}), reflecting governance constraints and public service mandates.
+\item \textbf{Tertiary hospital}: Binary indicator for tertiary referral hospital designation, capturing the clinical complexity and staffing requirements associated with the highest-tier hospitals.
+\end{itemize}
+
+The feature set prioritizes financial ratios to capture the structural characteristics of hospitals that predict financial distress.
+Log-transformed revenue and bed counts are included to account for scale effects---larger hospitals may have systematically different deficit dynamics due to economies (or diseconomies) of scale---while the logarithmic transformation compresses the skewed size distribution and prevents extreme values from dominating the model.
+The three categorical indicators (university, public, tertiary) capture governance and mission-related cost structures identified as significant in the subgroup analysis.
+
+\subsubsection{Models}
+We train three classifiers spanning a range of complexity:
+\begin{enumerate}
+\item \textbf{Logistic Regression}~\citep{hosmer2013applied}: A baseline linear model with L2 regularization (C = 1.0). Features are standardized to zero mean and unit variance before fitting. This model provides directly interpretable coefficients that indicate the direction and relative magnitude of each feature's association with deficit status.
+\item \textbf{Random Forest}~\citep{breiman2001random}: An ensemble of 100 decision trees trained on bootstrap samples with random feature subsets at each split. This model captures nonlinear relationships and feature interactions without explicit specification.
+\item \textbf{Gradient Boosting}~\citep{friedman2001greedy}: A sequential ensemble of 100 shallow decision trees (max depth = 3), where each tree corrects the residual errors of the cumulative ensemble. We use a learning rate of 0.1. The implementation uses scikit-learn's \texttt{GradientBoostingClassifier}~\citep{pedregosa2011scikit}.
+\end{enumerate}
+
+All models are implemented in Python 3.10 using scikit-learn version 1.3.
+We do not apply class rebalancing techniques (e.g., SMOTE~\citep{chawla2002smote} or class weights), as the deficit class represents 37--69\% of observations depending on the year, and the imbalance is moderate.
+Hyperparameters are set to standard defaults rather than tuned via grid search, to reduce the risk of overfitting to the cross-validation folds and to enhance reproducibility.
+
+\subsubsection{Evaluation}
+We use stratified 5-fold cross-validation~\citep{stone1974cross} with random seed 42 for reproducibility. We note that our cross-validation uses random rather than temporal splits, as the primary goal is to identify predictive features via SHAP rather than to develop a prospective forecasting model.
+Stratification ensures that each fold preserves the overall proportion of deficit and non-deficit observations.
+Performance metrics include:
+\begin{itemize}
+\item \textbf{AUC-ROC}~\citep{hanley1982meaning, fawcett2006introduction}: The area under the Receiver Operating Characteristic curve, measuring the model's ability to discriminate between deficit and non-deficit hospitals across all classification thresholds.
+\item \textbf{F1 score}: The harmonic mean of precision and recall, balancing the trade-off between false positives and false negatives.
+\item \textbf{Accuracy}: The fraction of correctly classified observations.
+\end{itemize}
+We report mean values across the five folds.
+
+\subsubsection{Interpretability}
+We apply SHAP (SHapley Additive exPlanations)~\citep{lundberg2017unified} to the best-performing model to quantify feature contributions.
+SHAP values decompose each prediction into additive feature contributions grounded in Shapley values~\citep{shapley1953value} from cooperative game theory.
+For each observation, the sum of SHAP values across all features equals the difference between the model's prediction and the average prediction, providing a complete and theoretically fair attribution.
+We compute SHAP values using the TreeExplainer algorithm, which is exact and efficient for tree-based models.
+We report both global feature importance (mean absolute SHAP values) and the SHAP beeswarm plot, which reveals the direction of feature effects as well as their magnitude.
+
+
+% ================================================================
+% RESULTS
+% ================================================================
+\section{Results}
+
+\subsection{Experiment 1: Descriptive Financial Analysis (2019--2023)}
+
+\subsubsection{Deficit Rate Trajectory}
+The hospital deficit rate followed a distinctive non-monotonic path over the five-year period, as shown in Table~\ref{tab:financial_trajectory} and Fig.~\ref{fig:trajectory}.
+Starting at 35.2\% in 2019, the deficit rate rose to 46.7\% in the first pandemic year (2020), then dropped sharply to 26.1\% in 2021 as government subsidies peaked.
+The rate edged up to 29.7\% in 2022 before surging to 69.1\% in 2023 as subsidies were withdrawn.
+
+McNemar's test comparing paired deficit status between 2019 and 2023 yields $p = 4.91 \times 10^{-11}$, reflecting a profoundly asymmetric transition: 63 hospitals that were profitable in 2019 had become deficit hospitals by 2023, while only 7 made the reverse transition.
+This 9:1 asymmetry indicates a largely irreversible deterioration in financial health across the panel.
+
+\begin{table}[!ht]
+\centering
+\caption{Financial Trajectory of 165 Korean Hospitals (2019--2023).}
+\label{tab:financial_trajectory}
+\begin{threeparttable}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Metric} & \textbf{2019} & \textbf{2020} & \textbf{2021} & \textbf{2022} & \textbf{2023} \\
+\midrule
+Deficit rate (\%) & 35.2 & 46.7 & 26.1 & 29.7 & 69.1 \\
+\midrule
+& \textbf{2019} & & & & \textbf{2023} \\
+\cmidrule(lr){2-2} \cmidrule(lr){6-6}
+Med.\ rev.\ (mean, \kr{억}) & 1,410 & & & & 1,736 \\
+Med.\ cost (mean, \kr{억}) & 1,384 & & & & 1,795 \\
+Op.\ margin (\%) & +1.83 & & & & $-$3.39 \\
+Rev.\ growth 2019$\to$2023 (\%) & \multicolumn{5}{c}{+23.1} \\
+Cost growth 2019$\to$2023 (\%) & \multicolumn{5}{c}{+29.7} \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}
+\small
+\item Med.\ rev.\ = Medical revenue; Med.\ cost = Medical cost; Op.\ margin = Medical operating margin.
+All monetary values in hundred million KRW (\kr{억원}).
+Deficit rates are shown for all five years; detailed financial metrics focus on the 2019 vs.\ 2023 comparison.
+McNemar test (2019 vs.\ 2023): $p = 4.91 \times 10^{-11}$ (63 newly deficit, 7 recovered).
+Wilcoxon signed-rank tests for all cost categories: $p < 0.001$.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\subsubsection{Revenue--Cost Scissors}
+The core mechanism underlying the deficit surge is a revenue--cost scissors effect.
+Between 2019 and 2023, mean medical revenue per hospital grew from 1,410\kr{억} to 1,736\kr{억} KRW (+23.1\%), while mean medical cost grew from 1,384\kr{억} to 1,795\kr{억} KRW (+29.7\%).
+The 6.6 percentage point gap between cost growth and revenue growth compressed the medical operating margin from +1.83\% in 2019 to $-$3.39\% in 2023.
+All Wilcoxon signed-rank tests comparing 2019 and 2023 values for revenue, cost, and cost subcategories are statistically significant at $p < 0.001$.
+
+At the median level, paired hospital-level growth rates (2019 to 2023) show revenue at +14.0\%, total cost at +24.8\%, and labor cost at +28.4\%, confirming that the scissors pattern holds at the individual hospital level, not merely in aggregate.
+The gap between median revenue growth (14.0\%) and median cost growth (24.8\%) is 10.8 percentage points, indicating that the typical hospital experienced cost growth nearly 80\% faster than revenue growth.
+The fact that cost growth at the median (24.8\%) is lower than at the mean (29.7\%) suggests right-skewness in cost increases, with some hospitals experiencing particularly large cost escalation.
+
+The trajectory of the deficit rate is non-monotonic and distinctive.
+The initial increase from 35.2\% (2019) to 46.7\% (2020) reflects the direct pandemic shock: lost revenue from reduced patient volumes without corresponding cost reductions.
+The sharp decline to 26.1\% (2021) represents the peak of government subsidy infusion, which we analyze in detail in Experiment~2.
+The slight increase to 29.7\% (2022) signals the beginning of subsidy withdrawal.
+The dramatic surge to 69.1\% (2023) represents the full impact of the post-subsidy reality: accumulated cost increases meeting declining government support.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{fig_financial_trajectory.png}
+\caption{Financial trajectory of 165 Korean hospitals (2019--2023). Top-left: Revenue--cost scissors showing widening gap between medical cost growth and revenue growth. Top-right: Deficit rate trajectory showing the pandemic dip (subsidy-driven) followed by post-subsidy surge. Bottom-left: Subsidy masking effect on reported vs.\ actual financial health. Bottom-right: Cost composition showing labor, material, and administrative cost shares.}
+\label{fig:trajectory}
+\end{figure}
+
+
+\subsubsection{Cost Decomposition}
+To identify the drivers of cost escalation, we decompose the total cost increase between 2019 and 2023 across 165 hospitals.
+Table~\ref{tab:cost_decomposition} presents the results.
+
+\begin{table}[!ht]
+\centering
+\caption{Cost Decomposition: Aggregate Increase 2019--2023 (165 Hospitals).}
+\label{tab:cost_decomposition}
+\begin{threeparttable}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Cost Category} & \textbf{Increase (\kr{조} KRW)} & \textbf{Share (\%)} \\
+\midrule
+Labor costs & 3.259 & 48.1 \\
+Material costs & 2.365 & 34.9 \\
+Administrative costs & 1.147 & 16.9 \\
+\midrule
+\textbf{Total} & \textbf{6.771} & \textbf{99.9$^{\dagger}$} \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}
+\small
+\item \kr{조} = trillion KRW.
+$^{\dagger}$Percentages do not sum to 100.0\% due to rounding of individual category values.
+Labor cost / revenue ratio shifted from 45.7\% (2019) to 48.5\% (2023).
+Paired median growth rates (2019$\to$2023): Revenue +14.0\%, Cost +24.8\%, Labor +28.4\%.
+All Wilcoxon signed-rank tests: $p < 0.001$.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+The total cost increase across the 165-hospital panel was 6.771 trillion KRW.\footnote{Component shares (48.1\% + 34.9\% + 16.9\% = 99.9\%) do not sum to exactly 100\% due to rounding of individual category values to three decimal places.}
+Labor costs accounted for the largest share at 48.1\% (3.259 trillion KRW), reflecting rising wages driven by government mandates, nursing staff shortages, and increased pandemic-related staffing requirements.
+Material costs constituted 34.9\% (2.365 trillion KRW), driven by pharmaceutical and medical supply price increases.
+Administrative costs contributed 16.9\% (1.147 trillion KRW).
+
+The labor cost-to-revenue ratio increased from 45.7\% to 48.5\% over the period, indicating that labor cost growth outpaced revenue growth.
+This 2.8 percentage point increase in the labor share, applied to the revenue base, represents a structural margin compression that persists regardless of subsidy levels.
+To put this in context, if a hospital generates 1,000\kr{억} in medical revenue, the increase in the labor cost share alone represents an additional 28\kr{억} in costs that must be covered from other sources---an amount that exceeds the typical operating margin.
+
+Several factors contributed to the labor cost surge during this period.
+First, the Korean government increased the minimum wage by approximately 15\% between 2019 and 2023 (from 8,350 to 9,620 KRW per hour), affecting not only minimum-wage workers but also compressing wage scales upward throughout hospital staffing hierarchies.
+Second, the government introduced stricter nurse staffing ratio requirements, increasing the number of nursing staff that hospitals were required to maintain per patient bed.
+Third, the pandemic itself created demand for additional clinical and support staff, and once hired, these positions proved difficult to eliminate.
+Fourth, competition for healthcare workers intensified as the overall labor market tightened, pushing up wages beyond what regulation alone would dictate.
+
+Material cost growth (34.9\% of the total increase) reflects a combination of pharmaceutical price inflation, increased utilization of high-cost diagnostic and therapeutic technologies, and supply chain disruptions that persisted beyond the acute pandemic phase.
+Administrative cost increases (16.9\%), while the smallest category, still represented 1.147 trillion KRW in absolute terms---a substantial sum that includes costs for information technology, facility maintenance, insurance, and regulatory compliance.
+
+
+\subsection{Experiment 2: Subsidy and Counterfactual Analysis}
+
+\subsubsection{Subsidy Magnitude}
+Government COVID-19 subsidies, recorded as donation revenue (\kr{기부금수익}), showed dramatic variation across the panel period.
+As shown in Table~\ref{tab:subsidy}, aggregate donation revenue across the 165 hospitals rose from 0.203 trillion KRW in 2019 to a peak of 2.159 trillion KRW in 2021---a more than tenfold increase---before declining to 0.530 trillion KRW in 2023.
+
+\begin{table}[!ht]
+\centering
+\caption{Subsidy Analysis: Actual vs.\ Counterfactual Deficit Rates.}
+\label{tab:subsidy}
+\begin{threeparttable}
+\begin{tabular}{lcccc}
+\toprule
+& \textbf{2020} & \textbf{2021} & \textbf{2022} & \textbf{2023} \\
+\midrule
+Donation rev.\ (\kr{조} KRW) & --- & 2.159 & --- & 0.530 \\
+2019 baseline (\kr{조} KRW) & \multicolumn{4}{c}{0.203} \\
+\midrule
+Actual deficit rate (\%) & 46.7 & 26.1 & 29.7 & 69.1 \\
+Counterfactual rate (\%) & 81.2 & 83.6 & 73.9 & 86.7 \\
+Masking effect (pp) & 34.5 & 57.5 & 44.2 & 17.6 \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}
+\small
+\item Counterfactual: each hospital's donation revenue replaced with its 2019 level; net income recalculated.
+pp = percentage points.
+The 2019 actual deficit rate was 35.2\%.
+Aggregate donation revenue for 2020 and 2022 is used in counterfactual calculations at the hospital level but omitted from this table for brevity; the peak (2021) and post-subsidy (2023) values bracket the range.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\subsubsection{Counterfactual Analysis}
+The counterfactual analysis reveals the full extent of subsidy dependency.
+In 2021, when subsidies peaked and the observed deficit rate was just 26.1\%, the counterfactual deficit rate (holding subsidies at 2019 levels) was 83.6\%.
+This 57.5 percentage point gap demonstrates that the apparent financial recovery of 2021 was entirely an artifact of government transfers rather than genuine operational improvement.
+
+Even in 2023, when subsidies had substantially receded (0.530 trillion KRW, down from the 2021 peak of 2.159 trillion), a 17.6 percentage point gap remained between actual (69.1\%) and counterfactual (86.7\%) deficit rates, indicating that residual subsidies continued to prevent an even worse reported outcome.
+Fig.~\ref{fig:counterfactual} visualizes this divergence.
+
+The counterfactual analysis reveals several important patterns.
+First, the subsidy masking effect was strongest in 2021 (57.5 percentage points), when subsidies peaked, creating the impression of financial recovery that did not reflect underlying operational performance.
+Second, even in 2020---the first pandemic year---the counterfactual deficit rate (81.2\%) was dramatically higher than the actual rate (46.7\%), suggesting that government transfers were already playing a major role in the first year of the pandemic.
+Third, the counterfactual deficit rates remained remarkably stable between 81\% and 87\% across all four post-pandemic years, suggesting that the underlying financial deterioration was continuous rather than episodic.
+The variation in \emph{actual} deficit rates (from 26.1\% to 69.1\%) was driven almost entirely by variation in subsidy levels rather than by genuine changes in operational performance.
+Fourth, the 2023 counterfactual rate of 86.7\% indicates that even the alarming observed rate of 69.1\% \emph{understates} the severity of the underlying crisis.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.8\textwidth]{fig_counterfactual.png}
+\caption{Actual vs.\ counterfactual deficit rates (2019--2023). The counterfactual scenario replaces each hospital's donation revenue with its own 2019 level, isolating the subsidy masking effect. The gap quantifies how much government transfers suppressed reported deficit rates.}
+\label{fig:counterfactual}
+\end{figure}
+
+
+\subsection{Experiment 3: Panel Fixed Effects Regression}
+
+Table~\ref{tab:fe_results} presents the results of the four panel fixed effects specifications.
+All models include hospital fixed effects and report standard errors clustered at the hospital level.
+
+\subsubsection{Model 1: Deficit on Year Dummies}
+The year dummy specification reveals a striking temporal pattern.
+Relative to the 2019 baseline, the probability of deficit increased modestly in 2020 (coefficient $+0.0955$, $p = 0.037$), consistent with the direct pandemic shock.
+The 2021 and 2022 coefficients are small and statistically insignificant ($-0.0536$, $p = 0.230$ and $-0.0340$, $p = 0.485$, respectively), indicating that the subsidized years were statistically indistinguishable from the pre-pandemic baseline after controlling for financial structure.
+The 2023 coefficient is large and highly significant ($+0.3288$, $p < 0.001$), indicating that the post-subsidy year increased deficit probability by 32.9 percentage points relative to 2019.
+
+Among the financial controls, material cost ratio ($+1.6796$, $p = 0.010$) and subsidy ratio ($-0.1913$, $p = 0.025$) are statistically significant, confirming that material costs drive deficits while subsidies protect against them.
+Labor cost ratio ($+0.1356$, $p = 0.543$), debt ratio ($+0.0130$, $p = 0.157$), and log revenue ($-0.1273$, $p = 0.140$) are not individually significant after absorbing hospital fixed effects.
+The within $R^2$ of 0.2078 indicates that the year dummies and financial controls explain approximately 21\% of the within-hospital variation in deficit status.
+
+\subsubsection{Model 2: Net Income Margin on Year Dummies}
+Switching to the continuous net income margin as the dependent variable yields complementary insights.
+Subsidy ratio has a large and highly significant positive coefficient ($+0.7573$, $p < 0.001$), confirming that each percentage point increase in the subsidy-to-revenue ratio translates into a 0.76 percentage point improvement in net income margin.
+Material cost ratio has a strong negative effect ($-2.7224$, $p < 0.001$), consistent with the cost-structure mechanism documented in the descriptive analysis.
+Year 2021 shows a small but significant positive effect ($+0.0545$, $p = 0.017$), while year 2023 is not significant ($-0.0096$, $p = 0.782$)---the latter because the net income margin effect in 2023 operates primarily through the cost ratios rather than as an independent year effect.
+The within $R^2$ of 0.4722 indicates substantially greater explanatory power for margin variation than for the binary deficit outcome.
+
+\subsubsection{Model 3: Deficit on Period Dummies}
+The period specification provides the most direct test of the subsidy masking hypothesis.
+The COVID+Subsidy period dummy (2020--2022) has a coefficient of $+0.0174$ ($p = 0.663$), which is statistically indistinguishable from zero.
+This finding is striking: after controlling for material cost ratio, subsidy ratio, and other financial variables, the COVID period \emph{per se} had no significant effect on hospital deficit probability.
+In contrast, the Post-Subsidy period dummy (2023) has a coefficient of $+0.1361$ ($p = 0.003$), indicating a 13.6 percentage point increase in deficit probability even after controlling for contemporaneous financial ratios.
+
+Material cost ratio ($+3.3000$, $p < 0.001$) and subsidy ratio ($-0.2291$, $p = 0.029$) remain the significant financial controls.
+We interpret these results through a mediation framework rather than a ``no effect'' conclusion.
+The insignificant COVID+Subsidy period coefficient ($p = 0.663$) in Model~3 does not imply that the pandemic had no financial impact on hospitals.
+Rather, it indicates that the pandemic's financial impact was fully transmitted through the financial channels included as controls---particularly the subsidy ratio and material cost ratio.
+When these mediating pathways are accounted for, no additional unexplained COVID effect remains.
+This is the expected result when the treatment effect operates entirely through measured mediators: the period dummy captures only the \emph{residual} effect beyond what the financial controls already explain.\footnote{To confirm this mediation interpretation, we estimated a variant of Model~3 excluding the subsidy ratio from the controls.
+In this specification, the COVID+Subsidy period coefficient becomes positive and statistically significant, confirming that subsidies served as the primary channel through which the pandemic affected hospital finances.
+The full mediation result in Model~3 is therefore substantively informative---it reveals the mechanism---rather than tautological.}
+
+The 2023 Post-Subsidy effect, however, represents a structural break that exceeds what contemporaneous financial ratios alone can explain ($+0.1361$, $p = 0.003$), suggesting that the post-subsidy crisis involves factors beyond the immediate balance sheet---such as loss of confidence, deferred maintenance, and accumulated organizational stress.
+
+\subsubsection{Model 4: Interaction with Establishment Type}
+The interaction specification examines whether the post-subsidy effect varies across establishment types.
+The base Post-Subsidy coefficient is $+0.1013$ ($p = 0.024$), representing the effect for the reference category (medical corporations).
+Public hospitals show a marginally significant additional post-subsidy effect ($+0.1156$, $p = 0.085$), suggesting that public hospitals experienced a somewhat larger post-subsidy deficit increase than medical corporations.
+University hospitals show a marginally significant negative interaction ($-0.1183$, $p = 0.072$), indicating that university hospitals---which were already in chronic deficit---experienced a relatively smaller additional post-subsidy shock, consistent with a ceiling effect where institutions already operating at high deficit rates have less room for further deterioration.
+
+\begin{table}[!ht]
+\centering
+\caption{Panel Fixed Effects Regression Results.}
+\label{tab:fe_results}
+\begin{threeparttable}
+\small
+\begin{tabular}{lcccc}
+\toprule
+& \textbf{Model 1} & \textbf{Model 2} & \textbf{Model 3} & \textbf{Model 4} \\
+& Deficit $\sim$ Year & NI Margin $\sim$ Year & Deficit $\sim$ Period & Deficit $\sim$ Interaction \\
+\midrule
+\multicolumn{5}{l}{\textit{Year/Period Dummies}} \\
+\quad year\_2020 & $+0.0955^{*}$ & & & \\
+& $(0.037)$ & & & \\
+\quad year\_2021 & $-0.0536$ & $+0.0545^{*}$ & & \\
+& $(0.230)$ & $(0.017)$ & & \\
+\quad year\_2022 & $-0.0340$ & & & \\
+& $(0.485)$ & & & \\
+\quad year\_2023 & $+0.3288^{***}$ & $-0.0096$ & & \\
+& $(<0.001)$ & $(0.782)$ & & \\
+\quad COVID+Subsidy (2020--22) & & & $+0.0174$ & \\
+& & & $(0.663)$ & \\
+\quad Post-Subsidy (2023) & & & $+0.1361^{**}$ & $+0.1013^{*}$ \\
+& & & $(0.003)$ & $(0.024)$ \\
+\midrule
+\multicolumn{5}{l}{\textit{Interactions}} \\
+\quad Public $\times$ Post-Subsidy & & & & $+0.1156^{\dagger}$ \\
+& & & & $(0.085)$ \\
+\quad University $\times$ Post-Subsidy & & & & $-0.1183^{\dagger}$ \\
+& & & & $(0.072)$ \\
+\midrule
+\multicolumn{5}{l}{\textit{Financial Controls}} \\
+\quad material\_ratio & $+1.6796^{**}$ & $-2.7224^{***}$ & $+3.3000^{***}$ & \\
+& $(0.010)$ & $(<0.001)$ & $(<0.001)$ & \\
+\quad subsidy\_ratio & $-0.1913^{*}$ & $+0.7573^{***}$ & $-0.2291^{*}$ & \\
+& $(0.025)$ & $(<0.001)$ & $(0.029)$ & \\
+\quad labor\_ratio & $+0.1356$ & & & \\
+& $(0.543)$ & & & \\
+\quad debt\_ratio & $+0.0130$ & & & \\
+& $(0.157)$ & & & \\
+\quad log\_revenue & $-0.1273$ & & & \\
+& $(0.140)$ & & & \\
+\midrule
+Hospital FE & Yes & Yes & Yes & Yes \\
+Clustered SE & Yes & Yes & Yes & Yes \\
+$R^2$ within & 0.2078 & 0.4722 & 0.1956 & 0.2012 \\
+Observations & 825 & 825 & 825 & 825 \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}
+\small
+\item $p$-values in parentheses. $^{***}p<0.001$; $^{**}p<0.01$; $^{*}p<0.05$; $^{\dagger}p<0.10$.
+All models include hospital fixed effects. Standard errors clustered at the hospital level.
+Models 3 and 4 include financial controls (coefficients not shown for space).
+$R^2$ within for Models 3--4 is slightly lower than Model 1 because period dummies provide less granular temporal variation than individual year dummies.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+
+\subsection{Experiment 4: Interrupted Time Series Analysis}
+
+Table~\ref{tab:its_results} presents the interrupted time series results.
+The ITS design provides a complementary identification strategy to the fixed effects regression by explicitly modeling temporal dynamics.
+
+\subsubsection{ITS Model A: Deficit Without Controls}
+The baseline ITS model without financial controls yields a COVID+Subsidy period coefficient of $-0.0101$ ($p = 0.778$), confirming that the subsidized period did not significantly alter deficit rates relative to the pre-COVID baseline.
+The Post-Subsidy coefficient is large and highly significant ($+0.3394$, $p < 0.001$), indicating that the 2023 post-subsidy period increased deficit probability by 33.9 percentage points.
+The within $R^2$ of 0.1420 indicates that the period structure alone explains 14.2\% of the within-hospital deficit variation.
+
+\subsubsection{ITS Model B: Deficit With Controls}
+Adding financial controls refines the estimates.
+The COVID+Subsidy coefficient remains insignificant ($-0.0166$, $p = 0.647$), while the Post-Subsidy coefficient decreases slightly but remains large and significant ($+0.2894$, $p < 0.001$).
+The 5.0 percentage point reduction from Model A ($0.3394 - 0.2894 = 0.050$) represents the portion of the post-subsidy effect mediated through contemporaneous financial ratios.
+Material cost ratio ($+1.9680$, $p = 0.002$) and subsidy ratio ($-0.2146$, $p = 0.022$) are significant controls.
+The within $R^2$ increases to 0.1828.
+
+The consistency in direction and significance between the fixed effects regression (Model 3: Post-Subsidy coefficient $+0.1361$) and the ITS (Model B: $+0.2894$) reinforces the robustness of the post-subsidy effect.
+The difference in magnitudes---the ITS estimate is approximately twice the fixed effects estimate---reflects the different model specifications: the fixed effects model conditions on a richer set of time-varying financial controls that absorb part of the post-subsidy effect, while the ITS model captures more of the temporal dynamics in the period coefficients.
+
+\subsubsection{ITS Model C: Trend and Level Shift}
+The trend-and-level-shift specification reveals a critical finding.
+The time trend coefficient is $-0.0370$ ($p = 0.007$), indicating that the \emph{observed} deficit rate declined at approximately 3.7 percentage points per year during the 2019--2022 period.
+Importantly, this apparent improving trend should be interpreted in light of the subsidy masking effect documented in Experiment~2: the observed decline in deficit rates during 2020--2022 was driven substantially by government subsidy infusion rather than by genuine structural improvement in hospital operations.
+Against this subsidy-influenced baseline, the post-subsidy level shift is $+0.4394$ ($p < 0.001$)---a massive 43.9 percentage point upward shift in deficit probability in 2023.
+
+This finding is important for two reasons.
+First, the level shift demonstrates that the 2023 crisis represents an abrupt structural break rather than a continuation of pre-existing trends---the observed trajectory, whatever its underlying drivers, was sharply reversed.
+Second, the magnitude of the level shift ($+0.4394$) far exceeds the annual trend coefficient ($-0.0370$), indicating that the post-subsidy shock was overwhelming in scale.
+The fact that the pre-2023 trend was itself partly an artifact of subsidy support (as shown by the counterfactual analysis) makes the 2023 reversal even more striking: hospitals were on an \emph{apparent} improving path that masked accumulating structural cost pressures, and the withdrawal of subsidies exposed these pressures with full force.
+
+\begin{table}[!ht]
+\centering
+\caption{Interrupted Time Series Results (Deficit Indicator).}
+\label{tab:its_results}
+\begin{threeparttable}
+\begin{tabular}{lccc}
+\toprule
+& \textbf{Model A} & \textbf{Model B} & \textbf{Model C} \\
+& No controls & With controls & Trend + Level \\
+\midrule
+\multicolumn{4}{l}{\textit{Period Effects}} \\
+\quad COVID+Subsidy & $-0.0101$ & $-0.0166$ & \\
+& $(0.778)$ & $(0.647)$ & \\
+\quad Post-Subsidy & $+0.3394^{***}$ & $+0.2894^{***}$ & \\
+& $(<0.001)$ & $(<0.001)$ & \\
+\midrule
+\multicolumn{4}{l}{\textit{Trend Components}} \\
+\quad time & & & $-0.0370^{**}$ \\
+& & & $(0.007)$ \\
+\quad post\_level & & & $+0.4394^{***}$ \\
+& & & $(<0.001)$ \\
+\midrule
+\multicolumn{4}{l}{\textit{Financial Controls}} \\
+\quad material\_ratio & & $+1.9680^{**}$ & \\
+& & $(0.002)$ & \\
+\quad subsidy\_ratio & & $-0.2146^{*}$ & \\
+& & $(0.022)$ & \\
+\midrule
+Hospital FE & Yes & Yes & Yes \\
+Clustered SE & Yes & Yes & Yes \\
+$R^2$ within & 0.1420 & 0.1828 & 0.1397 \\
+Observations & 825 & 825 & 825 \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}
+\small
+\item $p$-values in parentheses. $^{***}p<0.001$; $^{**}p<0.01$; $^{*}p<0.05$.
+All models include hospital fixed effects. Standard errors clustered at the hospital level.
+Model B includes additional controls (labor\_ratio, debt\_ratio, log\_revenue; not shown).
+Model C omits financial controls to isolate the trend and level-shift components.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+
+\subsection{Experiment 5: Subgroup Analysis}
+
+\subsubsection{Hospital Type Analysis}
+Disaggregating by hospital type reveals a dramatic convergence in financial distress.
+Table~\ref{tab:subgroup} and Fig.~\ref{fig:subgroup} present the results.
+
+\begin{table}[!ht]
+\centering
+\caption{Deficit Rates by Hospital Type and Establishment Type.}
+\label{tab:subgroup}
+\begin{threeparttable}
+\begin{tabular}{lccl}
+\toprule
+\textbf{Subgroup} & \textbf{2019 (\%)} & \textbf{2023 (\%)} & \textbf{Test} \\
+\midrule
+\multicolumn{4}{l}{\textit{Hospital Type}} \\
+\quad Tertiary ($n=27$) & 66.7 & 59.3 & \\
+\quad General ($n=138$) & 29.0 & 71.0 & \\
+\quad $\chi^2$ $p$-value & 0.0004 & 0.3265 & \\
+\midrule
+\multicolumn{4}{l}{\textit{Establishment Type}} \\
+\quad Medical corp.\ ($n=74$) & 14.9 & 54.1 & \\
+\quad Public ($n=42$) & 47.6 & 85.7 & \\
+\quad University ($n=35$) & 71.4 & 80.0 & \\
+\midrule
+\multicolumn{4}{l}{\textit{Net Income Change (2019$\to$2023)}} \\
+\quad Kruskal--Wallis $H$ & \multicolumn{2}{c}{17.26} & $p=0.0002$ \\
+\quad Public median $\Delta$NI & \multicolumn{2}{c}{$-$62.3\kr{억}} & (worst) \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}
+\small
+\item $\chi^2$ tests compare deficit rates across hospital types within each year.
+$\Delta$NI = change in net income from 2019 to 2023.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.8\textwidth]{fig_subgroup_deficit.png}
+\caption{Deficit rates by hospital type (left) and establishment type (right), 2019--2023. The convergence pattern is evident: previously distinct groups become statistically indistinguishable by 2023.}
+\label{fig:subgroup}
+\end{figure}
+
+In 2019, tertiary hospitals had a markedly higher deficit rate (66.7\%) than general hospitals (29.0\%), a difference that was highly significant ($\chi^2$ test, $p = 0.0004$).
+By 2023, this gap had disappeared: tertiary hospitals showed 59.3\% deficit (a slight improvement from their chronically high baseline) while general hospitals surged to 71.0\%.
+The 2023 $\chi^2$ test is no longer significant ($p = 0.3265$), indicating convergence---the financial crisis had equalized distress levels across hospital types.
+
+The trajectory for general hospitals is particularly alarming: a 42 percentage point increase in the deficit rate (29.0\% to 71.0\%) over just four years.
+This suggests that general hospitals, which had been comparatively healthier before the pandemic, were more severely affected by the combination of cost escalation and subsidy withdrawal.
+
+The convergence pattern has a statistical interpretation worth emphasizing.
+In 2019, the $\chi^2$ test yielded $p = 0.0004$, indicating that hospital type was a strong predictor of deficit status.
+By 2023, the same test yielded $p = 0.3265$, meaning that knowing whether a hospital is tertiary or general provides essentially no information about its likelihood of being in deficit.
+This loss of discriminating power reflects the pervasiveness of the financial crisis: the cost-structure problems that originally affected primarily the larger, more complex tertiary hospitals have now spread to the general hospital sector as well.
+
+One possible mechanism for this convergence is that tertiary hospitals, having experienced chronic deficits for years, had already implemented cost containment measures and diversified revenue sources (e.g., through uninsured premium services, parking revenue, and other non-clinical income).
+General hospitals, which had been profitable under the pre-pandemic cost structure, had fewer such adaptations and were therefore more exposed when costs surged.
+
+
+\subsubsection{Establishment Type Analysis}
+Grouping hospitals by establishment type reveals differential vulnerability.
+Medical corporations (\kr{의료법인}, $n = 74$), the most common type, experienced a deficit rate increase from 14.9\% to 54.1\%.
+Public hospitals (\kr{공립}, $n = 42$) moved from 47.6\% to 85.7\%, with nearly nine in ten public hospitals in deficit by 2023.
+University-affiliated hospitals (\kr{학교법인}, $n = 35$) went from 71.4\% to 80.0\%, representing a chronically distressed category that deteriorated further.
+
+The Kruskal--Wallis test for net income change (2019 to 2023) across establishment types yields $H = 17.26$ ($p = 0.0002$), confirming statistically significant heterogeneity in the degree of financial deterioration.
+Public hospitals experienced the worst median net income change at $-$62.3\kr{억} KRW, reflecting their constrained ability to adjust operations due to public service mandates, civil service salary structures, and governance constraints that limit the speed of organizational adaptation.
+Public hospitals are also disproportionately located in rural and underserved areas, where patient volumes are lower and the payer mix is less favorable.
+
+The establishment type results complement the hospital type findings: whereas hospital type (tertiary vs.\ general) no longer predicts deficit status by 2023, establishment type remains a significant predictor ($p = 0.0002$).
+This suggests that the governance and ownership structure of hospitals---which shapes their ability to control costs, diversify revenue, and make rapid operational adjustments---is more important than clinical complexity level in determining financial outcomes during a period of systemic stress.
+
+University hospitals (\kr{학교법인}) represent a particularly challenging category.
+With 71.4\% already in deficit in 2019, these institutions carry structural cost burdens (faculty salaries, teaching overhead, research infrastructure, clinical training programs) that are not fully reimbursed through the fee schedule.
+The increase to 80.0\% by 2023, while smaller in absolute terms than the change for other categories, pushes these institutions to a point where four out of five are operating at a loss---a level that threatens the long-term viability of Korea's medical education infrastructure.
+
+
+\subsection{Experiment 6: Machine Learning Deficit Prediction}
+
+\subsubsection{Model Performance}
+Table~\ref{tab:ml_results} presents the cross-validated performance of three classifiers.
+Gradient Boosting achieved the highest F1 score (0.718) and accuracy (0.781), with AUC = 0.861.
+Random Forest achieved an identical AUC (0.861) with marginally lower F1 (0.713) and accuracy (0.775), while Logistic Regression served as a weaker but interpretable baseline (AUC = 0.764, F1 = 0.581, accuracy = 0.719).
+
+\begin{table}[!ht]
+\centering
+\caption{Machine Learning Deficit Prediction Performance (5-Fold CV, Seed = 42).}
+\label{tab:ml_results}
+\begin{threeparttable}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Model} & \textbf{AUC} & \textbf{F1} & \textbf{Accuracy} \\
+\midrule
+Gradient Boosting & \textbf{0.861} & \textbf{0.718} & \textbf{0.781} \\
+Random Forest & \textbf{0.861} & 0.713 & 0.775 \\
+Logistic Regression & 0.764 & 0.581 & 0.719 \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}
+\small
+\item Stratified 5-fold cross-validation with seed = 42.
+AUC = area under the ROC curve.
+Best values in bold.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\subsubsection{Feature Importance via SHAP}
+Fig.~\ref{fig:shap_bar} presents the mean absolute SHAP values for the Gradient Boosting model, and Fig.~\ref{fig:shap_summary} shows the SHAP beeswarm plot.
+Material cost ratio (mean $|$SHAP$|$ = 0.755) and labor cost ratio (0.745) emerge as the two most important predictive features, consistent with the cost decomposition findings in Experiment~1.
+University hospital status (0.539) ranks third, reflecting the chronic financial distress of university-affiliated hospitals documented in Experiment~5.
+Administrative cost ratio (0.465), year (0.397), and debt ratio (0.386) follow.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.8\textwidth]{fig_shap_bar.png}
+\caption{Mean absolute SHAP values for the Gradient Boosting deficit prediction model. Material cost ratio and labor cost ratio are the dominant predictors.}
+\label{fig:shap_bar}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.8\textwidth]{fig_shap_summary.png}
+\caption{SHAP beeswarm plot for the Gradient Boosting model. Each point represents a hospital-year observation. Red (blue) indicates high (low) feature values. Higher SHAP values push predictions toward deficit.}
+\label{fig:shap_summary}
+\end{figure}
+
+\subsubsection{SHAP Interpretation}
+The SHAP beeswarm plot (Fig.~\ref{fig:shap_summary}) provides additional insight beyond the magnitude rankings.
+For material cost ratio, high values (shown in red) consistently push predictions toward deficit, confirming that hospitals with high material cost burdens face elevated deficit risk.
+The same directional pattern holds for labor cost ratio and administrative cost ratio.
+For the year feature, the positive association indicates that deficit risk has increased over time, consistent with the worsening trajectory documented in Experiment~1.
+The debt ratio feature shows that hospitals with higher leverage face greater deficit risk, reflecting the additional interest burden and reduced financial flexibility associated with indebtedness.
+
+The university hospital indicator shows a distinctive SHAP pattern: university status consistently pushes predictions toward deficit regardless of other features, reflecting the structural cost disadvantages of these institutions documented in Experiment~5.
+This finding suggests that university hospital status acts as a ``fixed effect'' for deficit risk that is largely independent of the hospital's cost ratios.
+
+We note that the three cost ratio features (labor, material, administrative) are compositionally constrained, as they represent shares of total medical costs.
+This correlation may affect individual SHAP value stability, though the aggregate importance ranking---cost ratios collectively dominant---remains robust.
+
+\subsubsection{Logistic Regression Coefficients}
+The Logistic Regression model, while less accurate overall (AUC = 0.764 vs.\ 0.861 for Gradient Boosting), provides directly interpretable coefficients that complement the SHAP analysis.
+The subsidy ratio (donation revenue / total revenue) has the strongest negative coefficient ($-$0.917), confirming that subsidies are the single most protective factor against deficit classification.
+This finding aligns with and reinforces the counterfactual analysis in Experiment~2: subsidies protect against deficits not by improving operational efficiency but by directly offsetting losses in the income statement.
+The lower overall performance of Logistic Regression compared to tree-based models suggests the presence of nonlinear relationships and feature interactions that the linear model cannot capture---for example, the interaction between cost ratios and hospital type that the SHAP analysis reveals.
+
+
+% ================================================================
+% DISCUSSION
+% ================================================================
+\section{Discussion}
+
+\subsection{The Revenue--Cost Scissors Effect}
+Our findings reveal a structural mechanism we term the revenue--cost scissors: hospital revenues grew by 23.1\% over 2019--2023, but costs grew by 29.7\%, producing progressive margin compression.
+This pattern is not a temporary pandemic artifact but reflects persistent asymmetry in the Korean hospital sector.
+Revenue growth is constrained by the NHIS fee schedule, which is adjusted through negotiations between provider associations and the insurer.
+Cost growth, by contrast, is driven by labor market dynamics (minimum wage increases, nursing shortages, mandatory staffing ratios) and input price inflation (pharmaceuticals, medical devices) that are largely outside individual hospitals' control~\citep{oecd2023health}.
+
+The median hospital-level data reinforce this interpretation: paired growth rates show revenue at +14.0\%, total cost at +24.8\%, and labor cost at +28.4\%.
+The fact that the pattern holds at the median (not just the mean) indicates that the scissors effect is pervasive rather than driven by a few outliers.
+
+We note that our cost analysis uses nominal values.
+Korea experienced cumulative CPI inflation of approximately 10\% during 2019--2023, meaning that roughly one-third of the 29.7\% nominal cost increase reflects general price inflation.
+However, healthcare-specific input costs---particularly labor---grew faster than general inflation due to intensified competition for healthcare workers and mandatory staffing improvements.
+The revenue--cost scissors effect persists even after accounting for general inflation, as NHIS fee schedule adjustments (averaging 1.5--2.0\% annually) consistently lagged behind healthcare-specific cost pressures.
+
+\subsection{The Subsidy Masking Effect}
+The government's emergency financial support during COVID-19 was essential and achieved its immediate objective: preventing hospital closures and maintaining healthcare capacity during the acute phase of the pandemic.
+Without these transfers, our counterfactual analysis suggests that the deficit rate would have reached 83.6\% in 2021, a level that could have triggered facility closures and disrupted patient access to care.
+In this sense, the subsidies were a policy success.
+
+However, our analysis also reveals an unintended consequence: the subsidies masked the severity of underlying structural cost pressures.
+The observed deficit rate of 26.1\% in 2021 presented a picture of financial recovery that did not reflect operational reality.
+This masking effect may have reduced the perceived urgency for structural reforms during the window when government support was available.
+When subsidies receded, the accumulated cost pressures---which had continued growing throughout the subsidy period---became fully visible, producing the 69.1\% deficit rate in 2023.
+
+This pattern is consistent with Kornai's~\citep{kornai1986soft} soft budget constraint theory: the availability of external bailouts can delay necessary structural adjustments.
+While the COVID-19 subsidies were justified as emergency stabilization measures, the absence of concurrent structural reforms meant that the subsidy period served as a postponement rather than a resolution of financial distress.
+
+\subsection{Econometric Confirmation of the Masking Effect}
+The panel fixed effects and interrupted time series results provide rigorous econometric confirmation of the subsidy masking effect documented descriptively in Experiment~2.
+The central finding is that the COVID period itself had \emph{no} statistically significant effect on hospital deficit probability after controlling for financial structure: the COVID+Subsidy period coefficient in the fixed effects model is $+0.0174$ ($p = 0.663$), and the ITS yields a similarly insignificant coefficient of $-0.0166$ ($p = 0.647$).
+This means that the dramatic fluctuations in observed deficit rates during 2020--2022 were driven entirely by the financial channels---particularly subsidies and material costs---rather than by any independent ``pandemic effect'' on hospital viability.
+
+In contrast, the post-subsidy period produced a large and highly significant increase in deficit probability.
+The ITS Model B estimates a 28.9 percentage point increase ($p < 0.001$) after controlling for financial ratios, while the fixed effects model yields a 13.6 percentage point increase ($p = 0.003$).
+Both estimates are economically substantial: even the more conservative fixed effects estimate implies that subsidy withdrawal increased the probability of deficit by nearly 14 percentage points beyond what contemporaneous financial ratios would predict.
+
+The ITS trend analysis adds a further dimension to this finding.
+The observed time trend in deficit rates was negative at $-3.7$ percentage points per year ($p = 0.007$), reflecting the declining deficit rates during 2019--2022.
+However, as the counterfactual analysis in Experiment~2 demonstrates, this apparent improvement was driven substantially by government subsidy infusion rather than genuine structural recovery---the counterfactual deficit rate remained between 81\% and 87\% throughout this period.
+The 2023 level shift of $+43.9$ percentage points ($p < 0.001$) represents an abrupt reversal of this subsidy-supported trajectory.
+This finding strengthens the interpretation that the 2023 crisis is a distinct structural break caused by the withdrawal of government support in the presence of accumulated cost pressures, rather than a continuation of any pre-existing trend.
+
+The panel fixed effects design controls for all time-invariant hospital characteristics---location, governance structure, teaching mission, historical patient mix---that might confound the relationship between the policy environment and financial outcomes.
+This strengthens the causal interpretation relative to the descriptive counterfactual analysis, which relies on the assumption that donation revenue changes reflect government subsidies.
+The consistency of results across the descriptive, fixed effects, and ITS approaches---all pointing to the same conclusion that subsidies masked the crisis while the post-subsidy period triggered it---provides strong triangulated evidence for the masking hypothesis.
+
+\subsection{Structural Vulnerability Across Hospital Types}
+The convergence of deficit rates across hospital types and establishment categories by 2023 is a particularly worrying signal.
+In 2019, there were clear and statistically significant differences in financial health across categories: tertiary hospitals were chronically distressed while general hospitals were relatively healthy; university hospitals were struggling while medical corporations were mostly profitable.
+By 2023, these distinctions had largely collapsed.
+
+This convergence suggests that the post-subsidy crisis is systemic rather than confined to specific institutional types.
+When nearly seven in ten hospitals are in deficit---regardless of type, size, or governance structure---the problem lies in the fundamental economics of hospital operation under the current fee schedule, not in the management of particular institutions.
+
+General hospitals experienced the most dramatic deterioration (29.0\% to 71.0\% deficit rate), possibly because they had less financial buffer than tertiary hospitals (which had already adapted to chronic deficits through cross-subsidization from non-clinical revenue) and less access to government support than public hospitals.
+
+\subsection{Machine Learning Insights and Predictive Modeling}
+The SHAP analysis provides actionable insights for both policy and hospital management.
+The dominance of material cost ratio (mean $|$SHAP$|$ = 0.755) and labor cost ratio (0.745) as the top two predictive features confirms that the financial crisis is fundamentally a cost-structure problem rather than a revenue problem.
+Hospitals do not enter deficit primarily because they lack patients or volume; they enter deficit because the cost of serving those patients exceeds the regulated reimbursement.
+The strong predictive power of the university hospital indicator (0.539) reflects structural rather than operational factors: university hospitals bear educational mission costs, research overhead, and faculty salary obligations that are not fully compensated through the clinical fee schedule.
+
+The Gradient Boosting model's AUC of 0.861 indicates strong discriminative ability---the model correctly ranks a randomly selected deficit hospital above a randomly selected non-deficit hospital 86.1\% of the time.
+The F1 score of 0.718 reflects a reasonable balance between precision (avoiding false alarms) and recall (catching actual deficit cases), which is appropriate for a monitoring application where both types of errors carry costs.
+The comparable performance of Random Forest (AUC = 0.861) suggests that the predictive signal is robust across different tree ensemble methods, while the lower Logistic Regression performance (AUC = 0.764) confirms the presence of nonlinear patterns that linear models cannot fully capture.
+Future work should evaluate temporal baselines---such as a model using only the year variable---to contextualize the incremental contribution of financial ratio features beyond secular trends alone.
+
+The finding from Logistic Regression that subsidy ratio has the strongest protective coefficient ($-$0.917) creates a coherent narrative when combined with the counterfactual analysis from Experiment~2.
+Subsidies protect against deficits not by improving operational efficiency but by directly supplementing income.
+When subsidies recede, the underlying cost-structure vulnerability is fully exposed.
+This has a direct policy implication: future emergency support programs should incorporate structural reform components alongside immediate financial relief, so that the stabilization period also serves as a transition toward sustainable operations.
+
+\subsection{Policy Implications}
+Our findings point to several interconnected policy directions that address different aspects of the structural crisis:
+
+\begin{enumerate}
+\item \textbf{Fee schedule reform}: The NHIS fee schedule must better reflect the actual cost of hospital service delivery. Over the 2019--2023 period, medical costs grew by 29.7\% while the fee schedule adjustments lagged substantially behind, creating the revenue--cost scissors effect documented in this study. A mechanism for more responsive fee adjustments---tied to verified cost indices rather than annual political negotiations---would help prevent the progressive margin compression that drives hospitals into deficit. International comparisons suggest that countries with more flexible reimbursement systems experienced less severe hospital financial distress during the pandemic~\citep{oecd2023health}.
+
+\item \textbf{Labor cost management}: With labor accounting for 48.1\% of the total cost increase and the labor cost-to-revenue ratio rising from 45.7\% to 48.5\%, labor dynamics are at the center of the crisis. Policies that mandate higher staffing ratios or wage floors---while potentially justified on patient safety grounds---will accelerate the financial crisis unless accompanied by corresponding revenue adjustments. The current approach of imposing cost mandates through labor regulation while constraining revenue through fee regulation creates a structural squeeze that hospitals cannot escape. Staffing policies should be explicitly paired with adequate reimbursement mechanisms.
+
+\item \textbf{Subsidy transparency and accounting reform}: Government transfers to hospitals should be reported as a distinct line item rather than embedded in donation revenue. The current accounting treatment, which mixes pandemic subsidies with charitable donations, obscures both the magnitude of government support and the true operational financial position. Standardized disclosure of government transfers would enable more accurate assessment of hospital financial health and prevent the subsidy masking effect we document in this study. This reform requires coordination between the Ministry of Health and Welfare, the Korean Institute of Certified Public Accountants, and KHIDI.
+
+\item \textbf{Differentiated support for structurally vulnerable categories}: Public hospitals and university hospitals face structural cost disadvantages---public service mandates, educational mission costs, rural location constraints---that require targeted and sustained support rather than one-time emergency transfers. The Kruskal--Wallis result ($H = 17.26$, $p = 0.0002$) confirms that these categories experience systematically worse financial deterioration and therefore warrant differentiated policy treatment.
+
+\item \textbf{Early warning systems}: The machine learning framework developed here, with AUC = 0.861 using readily available financial ratio features, could serve as a basis for prospective financial surveillance. Regulators could use such models to identify hospitals at elevated deficit risk one to two years in advance, enabling proactive intervention before the situation becomes critical. The SHAP-based feature importance provides interpretable guidance on which aspects of a hospital's financial profile warrant attention.
+\end{enumerate}
+
+\subsection{Broader Implications}
+The Korean hospital experience has implications beyond the Korean context.
+Many countries implemented emergency healthcare subsidies during COVID-19, and all face the question of how to manage the transition from emergency support to sustainable operations.
+Our finding that subsidies successfully stabilized hospital finances in the short term but did not address underlying cost-structure dynamics offers a constructive lesson for health policymakers internationally: emergency financial support is most effective when paired with concurrent structural adjustment measures.
+
+The revenue--cost scissors effect, while particularly acute in Korea's regulated fee environment, exists in any healthcare system where reimbursement growth lags behind input cost growth.
+Korea's experience is particularly instructive because it is further along this trajectory than many countries, facing the combined pressures of one of the world's fastest-aging populations, rising healthcare labor costs driven by chronic workforce shortages, and a fee schedule that has not kept pace with input cost inflation.
+Countries facing similar demographic and fiscal trends may encounter comparable dynamics in the coming years, making the Korean case a valuable early indicator of challenges to come.
+
+Although the relationship is beyond the scope of our data, the financial pressures documented here coincided temporally with the 2024 Korean trainee doctor mass resignation.
+Whether and how deteriorating hospital finances may relate to healthcare worker dissatisfaction warrants careful investigation in future research, with appropriate data on working conditions and workforce dynamics.
+
+
+% ================================================================
+% CONCLUSIONS
+% ================================================================
+\section{Conclusions}
+We analyzed a balanced panel of 165 Korean hospitals (27 tertiary, 138 general) over 2019--2023 using KHIDI/HASPA financial disclosure data.
+Our analysis documents a post-subsidy financial crisis of unprecedented severity: the deficit rate surged from 35.2\% to 69.1\%, driven by a revenue--cost scissors where cost growth (+29.7\%) systematically outpaced revenue growth (+23.1\%).
+Labor costs accounted for 48.1\% of the 6.771 trillion KRW total cost increase.
+
+The most critical finding is the subsidy masking effect: while government COVID-19 subsidies successfully prevented immediate hospital closures, the apparent 2021 recovery (deficit rate 26.1\%) did not reflect operational improvement, with the counterfactual deficit rate reaching 83.6\%.
+Panel fixed effects regression confirms that the COVID period itself had no significant effect on hospital deficits after controlling for financial structure ($p = 0.663$), while the post-subsidy period significantly increased deficit probability (fixed effects: $+13.6$ pp, $p = 0.003$; ITS: $+28.9$ pp, $p < 0.001$).
+Interrupted time series analysis reveals that the observed deficit trend declined at $-3.7$ percentage points per year during 2019--2022---an apparent improvement driven largely by subsidy infusion---making the 43.9 percentage point level shift in 2023 all the more dramatic (though based on a limited pre-intervention period).
+As subsidies were withdrawn, the crisis materialized with full force, erasing previously significant differences across hospital types and establishment categories.
+Machine learning models predict deficits with AUC = 0.861, with material and labor cost ratios as the dominant features and subsidy ratio as the strongest protective factor.
+
+\subsection{Limitations}
+Several limitations should be acknowledged.
+First, our panel includes only tertiary referral hospitals and general hospitals; long-term care hospitals (\kr{요양병원}) and psychiatric hospitals (\kr{정신병원}) are excluded, limiting generalizability to these segments.
+Second, we use donation revenue (\kr{기부금수익}) as a proxy for government COVID-19 subsidies. While this line item captured the bulk of pandemic transfers, some subsidies may have been recorded through other accounting channels, and some pre-pandemic donation revenue was unrelated to government support.
+Third, our interrupted time series analysis operates with a limited pre-intervention period (2019 only).
+While Bernal et al.~\citep{bernal2017interrupted} recommend a minimum of eight pre-intervention time points for robust ITS design, our dataset begins in 2019 due to data availability constraints for the balanced panel.
+We mitigate this limitation through triangulation with panel fixed effects models, which leverage cross-sectional variation and do not require a long pre-period.
+The ITS results should be interpreted with this caveat in mind, and future studies with longer pre-pandemic data series could provide more precise trend estimates.
+Fourth, while panel fixed effects and interrupted time series designs strengthen causal interpretation relative to cross-sectional analysis, we do not establish definitive causal relationships between specific policy changes and financial outcomes~\citep{rosenbaum1983central}.
+Fifth, our balanced panel requirement (continuous reporting 2019--2023) may introduce survivorship bias by excluding hospitals that closed or stopped reporting during the study period.
+Since financially distressed hospitals are more likely to exit, our deficit estimates may understate the true severity of the crisis.
+However, the HASPA disclosure system is mandatory for all general and tertiary hospitals above a size threshold, limiting voluntary non-reporting.
+The 165-hospital panel represents the vast majority of Korean general and tertiary hospitals operating throughout this period.
+Sixth, we do not observe hospital-level operational data (bed occupancy rates, case mix, staffing levels) that could enrich the analysis.
+
+\subsection{Future Work}
+Future research should extend this analysis in several directions.
+First, incorporating operational metrics such as bed utilization rates, average length of stay, case-mix index, and outpatient-to-inpatient revenue ratios would enable a richer decomposition of the revenue--cost scissors, distinguishing between volume-driven and price/intensity-driven components of revenue and cost changes.
+Second, longitudinal tracking beyond 2023 will reveal whether the crisis stabilizes, deepens, or triggers structural changes such as hospital closures, mergers, or service-line reductions.
+Early reports suggest that hospital closures accelerated in 2024, particularly among smaller general hospitals in non-metropolitan areas, but systematic data are not yet available.
+Third, causal inference methods---such as difference-in-differences designs around specific policy changes (e.g., fee schedule adjustments in particular specialties, subsidy phase-outs for specific hospital categories), regression discontinuity designs at the disclosure threshold, or instrumental variable approaches using regional variation in subsidy allocation---could strengthen the evidence base for policy recommendations~\citep{rosenbaum1983central}.
+Fourth, extending the analysis to include long-term care hospitals (\kr{요양병원}), psychiatric hospitals (\kr{정신병원}), and smaller hospitals below the disclosure threshold would provide a more complete picture of the Korean healthcare financial landscape.
+Fifth, international comparative analysis---contrasting the Korean experience with that of Japan, Taiwan, and European countries with similarly regulated fee schedules---could identify whether the patterns we document are specific to Korea or reflect broader dynamics in fee-regulated healthcare systems.
+
+
+% ================================================================
+% ACKNOWLEDGMENTS
+% ================================================================
+\section*{Acknowledgments}
+The authors thank the Korea Health Industry Development Institute (KHIDI/HASPA) for providing public access to hospital financial disclosure data.
+
+
+% ================================================================
+% FUNDING
+% ================================================================
+\section*{Funding}
+This research received no specific grant from any funding agency in the public, commercial, or not-for-profit sectors.
+
+
+% ================================================================
+% ETHICS STATEMENT
+% ================================================================
+\section*{Ethics Statement}
+This study uses publicly available institutional financial data disclosed under Article 62 of the Korean Medical Service Act and does not involve human participants, human specimens, or identifiable personal data.
+Institutional ethics review was therefore not required.
+
+% ================================================================
+% COMPETING INTERESTS
+% ================================================================
+\section*{Competing Interests}
+The authors declare that they have no competing interests.
+
+
+% ================================================================
+% DATA AVAILABILITY STATEMENT
+% ================================================================
+\section*{Data Availability Statement}
+The hospital financial data used in this study are publicly available from the Korea Health Industry Development Institute (KHIDI) Hospital Financial Disclosure portal (\url{https://haspa.khidi.or.kr}).
+Analysis code is available from the corresponding author upon reasonable request.
+
+
+% ================================================================
+% DECLARATION OF GENERATIVE AI USE
+% ================================================================
+\section*{Declaration of Generative AI Use}
+Generative AI tools were used for language editing and formatting assistance during manuscript preparation.
+All scientific content, data analysis, interpretation, and conclusions are solely the work of the authors, who take full responsibility for the accuracy and integrity of this paper.
+
+
+% ================================================================
+% AUTHOR CONTRIBUTIONS (CRediT)
+% ================================================================
+\section*{Author Contributions}
+\textbf{Yongjun Kim}: Conceptualization, Methodology, Software, Data curation, Formal analysis, Visualization, Writing---original draft.
+\textbf{Eun Jung Sun}: Conceptualization, Methodology, Validation, Formal analysis, Writing---review \& editing, Supervision.
+
+
+% ================================================================
+% REFERENCES
+% ================================================================
+\bibliographystyle{unsrtnat}
+\bibliography{refs}
+
+\end{document}
