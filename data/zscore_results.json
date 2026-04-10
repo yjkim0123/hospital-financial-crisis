@@ -1,0 +1,85 @@
+{
+  "zscore_statistics": {
+    "mean": 0.479,
+    "std": 10.995,
+    "min": -96.321,
+    "max": 220.129
+  },
+  "zone_distribution": {
+    "Safe": 208,
+    "Grey": 138,
+    "Distress": 481
+  },
+  "zone_percentages": {
+    "Safe": 25.2,
+    "Grey": 16.7,
+    "Distress": 58.2
+  },
+  "overall_performance": {
+    "AUC": 0.679,
+    "F1": 0.603,
+    "Accuracy": 0.605,
+    "Precision": 0.516,
+    "Recall": 0.725
+  },
+  "group_kfold_performance": {
+    "AUC": 0.68,
+    "F1": 0.601,
+    "Accuracy": 0.605
+  },
+  "temporal_performance": {
+    "AUC": 0.723,
+    "F1": 0.745,
+    "Accuracy": 0.673,
+    "Precision": 0.806,
+    "Recall": 0.693
+  },
+  "comparison_with_ml": {
+    "zscore": {
+      "AUC": 0.68,
+      "F1": 0.601,
+      "Accuracy": 0.605
+    },
+    "XGBoost": {
+      "AUC": 0.842,
+      "F1": 0.708,
+      "Accuracy": 0.771
+    },
+    "Gradient Boosting": {
+      "AUC": 0.84,
+      "F1": 0.704,
+      "Accuracy": 0.771
+    },
+    "Random Forest": {
+      "AUC": 0.831,
+      "F1": 0.676,
+      "Accuracy": 0.75
+    },
+    "Logistic Regression": {
+      "AUC": 0.776,
+      "F1": 0.636,
+      "Accuracy": 0.732
+    }
+  },
+  "component_statistics": {
+    "X1": {
+      "mean": 0.0218,
+      "std": 0.8237
+    },
+    "X2": {
+      "mean": -0.0612,
+      "std": 1.1419
+    },
+    "X3": {
+      "mean": -0.1105,
+      "std": 0.3807
+    },
+    "X4": {
+      "mean": 1.2168,
+      "std": 3.9926
+    }
+  },
+  "deficit_rate": 41.4,
+  "distress_rate": 58.2,
+  "n_observations": 827
+}

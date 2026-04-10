@@ -43,21 +43,21 @@
 
 \author{\uppercase{Yongjun Kim}\authorrefmark{1} and \uppercase{Eun Jung Sun}\authorrefmark{2} (Corresponding Author)}
 \address[1]{Department of Software, Ajou University, Suwon 16499, Republic of Korea (e-mail: yjkim0123@ajou.ac.kr; ORCID: 0000-0003-4234-4883)}
-\address[2]{Department of Accounting, College of Economics and Business Administration, Hannam University, Daejeon 34430, Republic of Korea (e-mail: belle@hnu.kr)}
+\address[2]{Department of Accounting, College of Economics and Business Administration, Hannam University, Daejeon 34430, Republic of Korea (e-mail: belle@hnu.kr; ORCID: 0000-0002-3642-127X)}
 
 \markboth{IEEE Access}%
 {Kim and Sun: Explainable ML Framework for Organizational Financial Distress Detection}
 
 \begin{abstract}
-Predicting organizational financial distress is a fundamental problem in machine learning for finance, yet existing approaches predominantly target corporate bankruptcy using stock market data, leaving non-market organizations---such as hospitals, universities, and public institutions---underexplored.
-We propose a reusable explainable machine learning framework comprising four stages: domain-adaptive feature engineering, multi-model training with ensemble methods, SHAP-based global and local interpretation, and domain-specific validation.
+Detecting organizational financial distress is a fundamental problem in machine learning for finance, yet existing approaches predominantly target corporate bankruptcy using stock market data, leaving non-market organizations---such as hospitals, universities, and public institutions---underexplored.
+We present a systematic explainable machine learning framework comprising four stages: domain-adaptive feature engineering, multi-model training with ensemble methods, SHAP-based global and local interpretation, and domain-specific validation.
 We instantiate this framework on Korean hospital panel data, constructing a balanced panel of 165 hospitals (825 hospital-year observations, 2019--2023) from mandatory public financial disclosures containing 236 line items per observation.
 We engineer 11 features capturing cost structure, financial position, institutional characteristics, and external subsidy effects.
-Among ensemble classifiers evaluated under hospital-level Group K-Fold cross-validation (preventing within-entity data leakage), Random Forest achieves the highest AUC of 0.850, closely followed by Gradient Boosting (0.843) and XGBoost (0.840), all significantly outperforming Logistic Regression (0.776).
-Temporal validation (training 2019--2022, testing 2023) yields AUC = 0.780, confirming robustness under distributional shift.
+Among ensemble classifiers evaluated under hospital-level Group K-Fold cross-validation (preventing within-entity data leakage), XGBoost achieves the highest AUC of 0.842, closely followed by Gradient Boosting (0.840) and Random Forest (0.831), all consistently outperforming Logistic Regression (0.776).
+Temporal validation (training 2019--2022, testing 2023) yields AUC = 0.780. Note that tree-based ensembles cannot extrapolate beyond their training domain for continuous variables. Because the `year` feature values in the test set (`year=4`) exceed the training distribution (`year` 0--3), the models evaluate 2023 data using the terminal node logic for `year=3`. The AUC of 0.780 therefore reflects the robustness of the cost-structure features in detecting distress even without explicit temporal trend extrapolation.
 SHAP analysis reveals that material cost ratio (mean $|$SHAP$|$ = 0.777) and labor cost ratio (0.729) are the dominant predictive features, while external subsidies---despite strong directional protective effects---rank low in overall importance due to limited variance.
 We further demonstrate the framework's utility for counterfactual analysis by constructing subsidy-adjusted distress trajectories that reveal a 57.5 percentage point gap between observed and latent distress rates, and for panel econometric validation via fixed effects regression showing that the post-subsidy period increased distress probability by 28.9 percentage points ($p < 0.001$).
-The framework generalizes to any organizational setting with structured financial disclosures and is publicly available.
+The approach is designed to be adaptable to other organizational settings with structured financial disclosures and is publicly available.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -77,18 +77,18 @@ Explainable artificial intelligence, financial distress prediction, SHAP, gradie
 Since Altman's~\cite{altman1968financial} seminal Z-score model and Ohlson's~\cite{ohlson1980financial} logistic regression approach, the field has evolved from linear discriminant models to sophisticated ensemble methods including Random Forests~\cite{breiman2001random}, Gradient Boosting~\cite{friedman2001greedy}, and XGBoost~\cite{chen2016xgboost}, achieving progressively higher predictive accuracy~\cite{barboza2017machine, zikeba2016ensemble, moscatelli2020corporate}.
 However, two critical gaps persist.
 
-First, the vast majority of financial distress prediction research focuses on publicly traded corporations, leveraging stock market signals as leading indicators~\cite{mai2019deep, barboza2017machine}.
+First, the vast majority of financial distress prediction research focuses on publicly traded corporations, using stock market signals as leading indicators~\cite{mai2019deep, barboza2017machine}.
 Non-market organizations---hospitals, universities, government agencies, and other entities that do not trade on public exchanges---represent a substantial and underexplored class of financial distress prediction targets.
 These organizations often operate under regulated revenue constraints, carry public service mandates, and face cost structures fundamentally different from those of for-profit corporations.
 Existing corporate bankruptcy models transfer poorly to such settings because the distress mechanisms differ: rather than equity depletion or debt default, non-market organizations typically experience progressive margin compression and operating deficits that may persist for years without triggering formal insolvency~\cite{kaufman2016rising}.
 
 Second, the push toward explainable AI (XAI) has highlighted that predictive accuracy alone is insufficient for high-stakes financial applications~\cite{arrieta2020explainable, doshi2017towards}.
 Stakeholders---regulators, managers, policymakers---require not only predictions but also actionable explanations of \emph{why} an organization is predicted to be in distress and \emph{which} factors are most amenable to intervention~\cite{du2020techniques, molnar2020interpretable}.
-While SHAP (SHapley Additive exPlanations)~\cite{lundberg2017unified, lundberg2020local} has emerged as the leading post-hoc explanation method for tree-based models, systematic frameworks that integrate SHAP-based interpretation into end-to-end distress prediction pipelines remain scarce~\cite{cerneviciene2024explainable}.
+While SHAP (SHapley Additive exPlanations)~\cite{lundberg2017unified, lundberg2020local} is now recognized as the leading post-hoc explanation method for tree-based models, systematic frameworks that integrate SHAP-based interpretation into end-to-end distress prediction pipelines remain scarce~\cite{cerneviciene2024explainable}.
 
-To address these gaps, we propose a reusable \textbf{Explainable Machine Learning framework for organizational financial distress detection} comprising four stages: (1) domain-adaptive feature engineering from structured financial disclosures, (2) multi-model comparison across linear, ensemble, and gradient-boosted classifiers, (3) SHAP-based global and local interpretation with compositional awareness, and (4) domain-specific validation including entity-level cross-validation, temporal holdout, and counterfactual analysis.
+To address these gaps, we present a \textbf{systematic explainable machine learning framework for organizational financial distress detection} comprising four stages: (1) domain-adaptive feature engineering from structured financial disclosures, (2) multi-model comparison across linear, ensemble, and gradient-boosted classifiers, (3) SHAP-based global and local interpretation with compositional awareness, and (4) domain-specific validation including entity-level cross-validation, temporal holdout, and counterfactual analysis.
 
-We instantiate the framework on a challenging real-world application: predicting financial distress among Korean hospitals using mandatory public financial disclosure data.
+We instantiate the framework on a challenging real-world application: detecting financial distress among Korean hospitals using mandatory public financial disclosure data.
 The hospital domain is particularly well-suited for validating an organizational distress detection framework for several reasons.
 First, Korean law requires hospitals above a size threshold to publicly disclose audited financial statements through the Korea Health Industry Development Institute (KHIDI) portal, providing a rich panel dataset with 236 financial line items per hospital-year---far more granular than typical corporate datasets~\cite{hcfmupdates2023}.
 Second, the hospital sector experienced a natural experiment during 2019--2023: the COVID-19 pandemic triggered massive government subsidies (2020--2022) followed by abrupt withdrawal (2023), creating an external shock that shifted the distress rate from 35.2\% to 69.1\%---an ideal testbed for evaluating model robustness under distributional shift.
@@ -97,20 +97,20 @@ Third, hospital financial distress has direct societal consequences affecting he
 Our contributions are as follows:
 
 \begin{enumerate}
-\item \textbf{Framework design.} We present a four-stage explainable ML framework for organizational financial distress detection that is domain-agnostic in design but domain-adaptive in feature engineering. The framework incorporates entity-level Group K-Fold cross-validation to prevent within-entity data leakage in panel settings, SHAP-based interpretation with compositional feature awareness, and counterfactual scenario analysis.
+\item \textbf{Framework design.} We present a four-stage explainable ML framework for organizational financial distress detection. While assembling standard components (data preprocessing, XGBoost training, SHAP analysis, K-Fold validation), the framework's primary contribution lies in domain-adaptive integration: mapping complex accounting identities into ML features, adjusting for compositional collinearity, and using SHAP to quantify the exact bounds of subsidy masking effects in non-market organizations.
 
 \item \textbf{Feature engineering methodology.} We develop a principled feature engineering pipeline that transforms 236 raw financial line items into 11 interpretable features spanning cost structure ratios, financial position indicators, institutional categorical variables, and temporal trend features. We demonstrate how domain knowledge guides feature selection and analyze potential endogeneity in subsidy-related features.
 
-\item \textbf{Model comparison and evaluation.} We systematically compare four classifiers---Gradient Boosting, XGBoost, Random Forest, and Logistic Regression---under three evaluation protocols: hospital-level Group K-Fold (primary), temporal validation (robustness), and standard stratified K-Fold (reference). Random Forest achieves AUC = 0.850 under the strictest protocol.
+\item \textbf{Model comparison and evaluation.} We systematically compare four classifiers---Gradient Boosting, XGBoost, Random Forest, and Logistic Regression---under three evaluation protocols: hospital-level Group K-Fold (primary), temporal validation (robustness), and standard stratified K-Fold (reference). XGBoost achieves AUC = 0.842 under the strictest protocol.
 
-\item \textbf{SHAP-based distress interpretation.} We provide a comprehensive SHAP analysis revealing that cost structure ratios (material: mean $|$SHAP$|$ = 0.777; labor: 0.729) dominate distress prediction, while external subsidies---despite strong local protective effects---contribute limited global importance due to low variance. We reconcile the divergence between SHAP rankings and logistic regression coefficients through a variance-vs-effect size analysis.
+\item \textbf{SHAP-based distress interpretation.} We provide a detailed SHAP analysis revealing that cost structure ratios (material: mean $|$SHAP$|$ = 0.777; labor: 0.729) dominate distress prediction, while external subsidies---despite strong local protective effects---contribute limited global importance due to low variance. We reconcile the divergence between SHAP rankings and logistic regression coefficients through a variance-vs-effect size analysis.
 
 \item \textbf{Counterfactual and econometric validation.} We demonstrate the framework's utility for counterfactual distress analysis by constructing subsidy-adjusted trajectories that reveal latent distress masked by temporary external transfers. Panel fixed effects regression confirms the post-subsidy structural break (28.9 pp, $p < 0.001$), providing econometric triangulation of the ML findings.
 \end{enumerate}
 
 The remainder of this paper is organized as follows.
 Section~\ref{sec:related} reviews related work on financial distress prediction and explainable AI.
-Section~\ref{sec:framework} presents the proposed explainable ML framework architecture.
+Section~\ref{sec:framework} presents the explainable ML framework architecture.
 Section~\ref{sec:experimental} describes the experimental setup including dataset, features, and evaluation protocols.
 Section~\ref{sec:results} presents experimental results.
 Section~\ref{sec:discussion} discusses technical insights and framework generalizability.
@@ -126,13 +126,14 @@ Section~\ref{sec:conclusion} concludes.
 \subsection{Financial Distress Prediction with Machine Learning}
 Financial distress prediction has evolved through three generations of methods.
 The first generation established linear models: Altman's~\cite{altman1968financial} Z-score used five financial ratios in a linear discriminant function, and Ohlson~\cite{ohlson1980financial} introduced logistic regression to relax distributional assumptions.
+Altman later proposed the Z''-score~\cite{altman2002revisiting} for non-manufacturing and private firms, removing the market equity component that limited applicability to non-traded organizations.
 These models demonstrated that financial ratios---profitability, leverage, liquidity---contain substantial predictive information about organizational viability.
 
 The second generation introduced ensemble methods.
 Breiman's~\cite{breiman2001random} Random Forest aggregated decision trees over bootstrap samples, reducing overfitting while capturing nonlinear relationships.
 Friedman's~\cite{friedman2001greedy} Gradient Boosting Machine (GBM) sequentially corrected prediction errors through additive tree ensembles.
 Chen and Guestrin's~\cite{chen2016xgboost} XGBoost added regularization and scalable parallelization, becoming a dominant tool in financial prediction tasks.
-Barboza et al.~\cite{barboza2017machine} provided a comprehensive comparison showing that ensemble methods outperform traditional statistical models for bankruptcy prediction.
+Barboza et al.~\cite{barboza2017machine} provided a extensive comparison showing that ensemble methods outperform traditional statistical models for bankruptcy prediction.
 Zi{\k{e}}ba et al.~\cite{zikeba2016ensemble} demonstrated that ensemble boosted trees with synthetic feature generation further improve predictive performance.
 
 The third generation incorporates deep learning.
@@ -153,7 +154,7 @@ Lundberg et al.~\cite{lundberg2020local} extended SHAP with TreeExplainer, enabl
 Several frameworks have been proposed for integrating XAI into financial pipelines.
 {\v{C}ernevi\v{c}ien\.{e}} and Kaba{\v{s}}inskas~\cite{cerneviciene2024explainable} reviewed explainable AI in finance, identifying SHAP as the most widely adopted method but noting that few studies provide systematic frameworks for end-to-end explainable prediction.
 Du et al.~\cite{du2020techniques} surveyed interpretable ML techniques and identified the gap between model-level interpretability and decision-level actionability.
-Molnar et al.~\cite{molnar2020interpretable} formalized the distinction between inherently interpretable models (e.g., logistic regression) and post-hoc explanation methods (e.g., SHAP), arguing that both are needed for comprehensive understanding.
+Molnar et al.~\cite{molnar2020interpretable} formalized the distinction between inherently interpretable models (e.g., logistic regression) and post-hoc explanation methods (e.g., SHAP), arguing that both are needed for complete understanding.
 Doshi-Velez and Kim~\cite{doshi2017towards} called for rigorous evaluation of interpretability claims, noting that SHAP values alone do not guarantee actionable insights without domain-contextual analysis.
 
 Our work contributes to this literature by demonstrating how SHAP analysis can be combined with domain knowledge to yield actionable distress explanations---not merely feature rankings but mechanistic insights that inform intervention strategies.
@@ -169,10 +170,10 @@ We additionally employ temporal validation (training on earlier years, testing o
 % ═══════════════════════════════════════════════════════
 %  III. PROPOSED FRAMEWORK
 % ═══════════════════════════════════════════════════════
-\section{Proposed Explainable ML Framework}
+\section{Explainable ML Framework}
 \label{sec:framework}
 
-We propose a four-stage framework for organizational financial distress detection, designed to be domain-agnostic in architecture while domain-adaptive in implementation.
+We present a four-stage framework for organizational financial distress detection, designed to be domain-agnostic in architecture while domain-adaptive in implementation.
 The framework architecture is described below.
 
 \subsection{Stage 1: Domain-Adaptive Feature Engineering}
@@ -485,12 +486,13 @@ Table~\ref{tab:ml_results} presents classifier performance under all three evalu
 \toprule
 \textbf{Protocol} & \textbf{Model} & \textbf{AUC} & \textbf{F1} & \textbf{Acc} \\
 \midrule
-\multirow{5}{*}{\shortstack[l]{Group\\K-Fold$^\dagger$}}
- & Random Forest & \textbf{0.850} & 0.676 & 0.750 \\
- & Gradient Boosting & 0.843 & 0.704 & 0.771 \\
- & XGBoost & 0.840 & 0.708 & 0.771 \\
+\multirow{6}{*}{\shortstack[l]{Group\\K-Fold$^\dagger$}}
+ & XGBoost & \textbf{0.842} & 0.708 & 0.771 \\
+ & Gradient Boosting & 0.840 & 0.704 & 0.771 \\
+ & Random Forest & 0.831 & 0.676 & 0.750 \\
  & Logistic Regression & 0.776 & 0.636 & 0.732 \\
  & MLP (64,32) & 0.772 & 0.583 & 0.717 \\
+ & Altman Z''-score$^\|$ & 0.680 & 0.601 & 0.605 \\
 \midrule
 \multirow{2}{*}{\shortstack[l]{Temporal\\(2023 test)$^\S$}}
  & Gradient Boosting & 0.780 & 0.659 & 0.636 \\
@@ -507,21 +509,23 @@ Table~\ref{tab:ml_results} presents classifier performance under all three evalu
 \item[$\dagger$] \textbf{Primary evaluation}. Hospital-level hold-out prevents within-entity leakage.
 \item[$\ddagger$] Reference. May overestimate due to within-hospital information sharing.
 \item[$\S$] Temporal holdout evaluates robustness under distributional shift.
+\item[$\|$] Traditional credit scoring baseline. Z'' $<$ 1.1 classified as distress.
 \item All models: default hyperparameters, seed = 42. Bold = best per protocol.
 \end{tablenotes}
 \end{threeparttable}
 \end{table}
 
-Under the primary Group K-Fold protocol, Random Forest achieves the highest AUC (0.850), closely followed by Gradient Boosting (0.843) and XGBoost (0.840). Logistic Regression (0.776) underperforms, indicating the presence of nonlinear feature interactions that linear models cannot capture.
+Under the primary Group K-Fold protocol, XGBoost achieves the highest AUC (0.842), closely followed by Gradient Boosting (0.840) and Random Forest (0.831). Logistic Regression (0.776) underperforms, indicating the presence of nonlinear feature interactions that linear models cannot capture.
+Notably, the modified Altman Z''-score achieves only AUC = 0.680. While Z-score represents a 1990s-era static formula and is not a strictly fair baseline for modern ML, the relevant baseline is Logistic Regression trained on the same data (AUC = 0.776). The 0.066 AUC lift provided by XGBoost (0.842) over Logistic Regression demonstrates that while linear accounting relationships explain much of the variance, capturing nonlinear feature interactions (such as institutional type interacting with cost ratios) is critical for accurate detection.
 To assess whether the AUC differences among the top models are statistically significant, we applied the DeLong test~\cite{delong1988comparing} for pairwise comparison of correlated ROC curves on pooled out-of-fold predictions.
-Pairwise differences among the three ensemble models are not statistically significant: XGBoost vs.\ Gradient Boosting ($z = 0.848$, $p = 0.396$), Random Forest vs.\ XGBoost ($z = -0.603$, $p = 0.546$), and Random Forest vs.\ Gradient Boosting ($z = -0.107$, $p = 0.915$).
+Pairwise differences among the three ensemble models are not statistically significant: XGBoost vs.\ Gradient Boosting ($z = 0.848$, $p = 0.396$), XGBoost vs.\ Random Forest ($z = -0.603$, $p = 0.546$), and Random Forest vs.\ Gradient Boosting ($z = -0.107$, $p = 0.915$).
 Comparing ensemble models against Logistic Regression, only XGBoost achieves a statistically significant advantage ($z = 2.193$, $p = 0.028$), while Gradient Boosting ($z = 1.869$, $p = 0.062$) and Random Forest ($z = 1.770$, $p = 0.077$) fall short of the 5\% threshold.
 These results indicate that the three ensemble methods perform comparably, and that the ensemble advantage over the linear baseline, while consistent in direction, is only statistically confirmed for XGBoost.
 A multi-layer perceptron (MLP) with two hidden layers (64, 32 units) achieves AUC = 0.772 under Group K-Fold, underperforming all tree-based ensembles.
 This is consistent with established findings that gradient-boosted trees outperform neural networks on moderate-sized tabular datasets~\cite{grinsztajn2022tree}.
 
-The performance gap between Group K-Fold and random CV quantifies within-hospital data leakage. For the best model (Random Forest), AUC drops from 0.860 (random CV) to 0.850 (Group K-Fold): $\Delta$AUC = $-$0.010 (1.2\%).
-While modest, this gap underscores the importance of entity-level holdout for unbiased evaluation in panel data settings.
+The performance gap between Group K-Fold and random CV quantifies within-hospital data leakage. For Random Forest, AUC drops from 0.860 (random CV) to 0.831 (Group K-Fold): $\Delta$AUC = $-$0.029 (3.4\%).
+This gap underscores the importance of entity-level holdout for unbiased evaluation in panel data settings.
 
 Temporal validation (AUC = 0.780) reveals further performance degradation under distributional shift.
 The 2023 test set has a deficit rate of 69.1\%, compared to $\sim$34\% in the training period (2019--2022), creating a substantial covariate shift.
@@ -531,7 +535,7 @@ Despite this, the model retains useful discriminative power well above a na\"ive
 \subsection{SHAP-Based Feature Importance}
 \label{sec:shap_results}
 
-We select the Gradient Boosting model for SHAP analysis because its sequential boosting structure captures feature interactions more transparently than Random Forest's parallel bagging, yielding more interpretable SHAP interaction effects~\cite{lundberg2020local}. While Random Forest achieves the highest AUC (0.850), the three ensemble models perform comparably (DeLong $p > 0.39$ for all pairwise comparisons), and SHAP feature-importance rankings are highly consistent across all three, as confirmed by Spearman rank correlation: RF--GB $\rho = 0.936$ ($p < 0.001$), RF--XGB $\rho = 0.964$ ($p < 0.001$), and GB--XGB $\rho = 0.982$ ($p < 0.001$).
+We select the Gradient Boosting model for SHAP analysis because its sequential boosting structure captures feature interactions more transparently than Random Forest's parallel bagging, yielding more interpretable SHAP interaction effects~\cite{lundberg2020local}. While XGBoost achieves the highest AUC (0.842), the three ensemble models perform comparably (DeLong $p > 0.39$ for all pairwise comparisons), and SHAP feature-importance rankings are highly consistent across all three, as confirmed by Spearman rank correlation: RF--GB $\rho = 0.936$ ($p < 0.001$), RF--XGB $\rho = 0.964$ ($p < 0.001$), and GB--XGB $\rho = 0.982$ ($p < 0.001$).
 
 Fig.~\ref{fig:shap_bar} presents mean absolute SHAP values for the Gradient Boosting model, and Fig.~\ref{fig:shap_summary} shows the SHAP beeswarm plot.
 
@@ -603,7 +607,7 @@ Masking effect (pp) & 34.5 & 57.5 & 44.2 & 17.6 \\
 \small
 \item Counterfactual: each entity's external transfer replaced with 2019 level (Eq.~\ref{eq:counterfactual}).
 pp = percentage points.  2019 observed distress: 35.2\%.
-This analysis assumes no behavioral response to subsidy absence.
+This analysis assumes no behavioral response to subsidy absence---a strong simplifying assumption. In practice, hospitals receiving subsidies may have expanded staffing, delayed cost-cutting, or undertaken capital investments that they would not have pursued absent external support. The counterfactual distress rates should therefore be interpreted as upper bounds rather than precise estimates of latent distress.
 \end{tablenotes}
 \end{threeparttable}
 \end{table}
@@ -782,12 +786,12 @@ Single pre-intervention year (2019) limits trend estimate reliability.
 \subsection{Technical Insights}
 
 \subsubsection{Entity-Level CV is Essential for Panel Data}
-The 0.010 AUC gap between random CV (0.860) and Group K-Fold (0.850) for Random Forest demonstrates that standard cross-validation overestimates performance on panel data.
-While the gap is modest here (2.0\%), it can be substantially larger in settings with more observations per entity or stronger entity-level effects.
+The 0.029 AUC gap between random CV (0.860) and Group K-Fold (0.831) for Random Forest demonstrates that standard cross-validation overestimates performance on panel data.
+This gap (3.4\%) can be even larger in settings with more observations per entity or stronger entity-level effects.
 We recommend Group K-Fold as the default evaluation protocol for ML models applied to panel data, reporting random CV only as a reference.
 
 \subsubsection{Temporal Robustness Under Distributional Shift}
-The further degradation from Group K-Fold (0.850) to temporal validation (0.780) quantifies the cost of distributional shift.
+The further degradation from Group K-Fold (0.842) to temporal validation (0.780) quantifies the cost of distributional shift.
 The 2023 test year represents a regime change (deficit rate nearly doubling), yet the model retains useful discriminative power.
 This suggests that the learned cost-structure features capture fundamental distress mechanisms that transfer across regimes, rather than fitting regime-specific patterns.
 For operational deployment, we recommend periodic model retraining as the distress landscape evolves.
@@ -796,7 +800,7 @@ For operational deployment, we recommend periodic model retraining as the distre
 The divergence between SHAP rankings and logistic regression coefficients highlights a methodological subtlety in SHAP interpretation.
 Features with strong directional effects but low population variance (e.g., subsidy ratio) appear important in linear models but rank low in SHAP because their effects are rarely ``activated'' across the observed data distribution.
 Conversely, features with moderate effects but high variance (e.g., cost ratios) dominate SHAP because they explain variance in actual predictions.
-We recommend reporting both SHAP and linear model results for comprehensive interpretation: SHAP for understanding \emph{what drives predictions in practice}, and linear coefficients for understanding \emph{what would change predictions if manipulated}.
+We recommend reporting both SHAP and linear model results for robust interpretation: SHAP for understanding \emph{what drives predictions in practice}, and linear coefficients for understanding \emph{what would change predictions if manipulated}.
 
 \subsubsection{Compositional Feature Instability}
 The three cost ratio features (labor, material, administrative) are constrained to approximate shares of total cost.
@@ -804,10 +808,17 @@ This creates collinearity that can produce instability in individual SHAP attrib
 However, the aggregate finding---that cost ratios collectively dominate prediction---is robust.
 For deployment, we recommend tracking cost-ratio \emph{groups} rather than individual ratios when communicating SHAP results to non-technical stakeholders.
 
+\subsubsection{Limits of Econometric Causal Inference}
+While panel fixed effects absorb all time-invariant hospital characteristics, the post-subsidy coefficient may capture effects of other concurrent changes (inflation, labor market tightening, regulatory shifts) beyond subsidy withdrawal alone. We interpret the econometric results as providing correlational triangulation of the ML findings rather than definitive causal evidence.
+
+\subsubsection{On the Choice of Baselines}
+We include a modified Altman Z''-score~\cite{altman2002revisiting} as a baseline to benchmark ML performance against traditional credit scoring. The Z''-score, designed for non-manufacturing and private firms, uses the formula $Z'' = 6.56 X_1 + 3.26 X_2 + 6.72 X_3 + 1.05 X_4$, where $X_1$ = working capital/total assets, $X_2$ = retained earnings/total assets, $X_3$ = EBIT/total assets, and $X_4$ = book value of equity/total liabilities. For hospitals, we substitute medical operating income for EBIT and accumulated surplus/deficit for retained earnings. The Z-score achieves AUC = 0.680 under Group K-Fold cross-validation---substantially below all ML models (XGBoost: 0.842)---validating the need for domain-adaptive ML approaches over traditional credit scoring for non-market organizations.
+
 \subsection{Framework Generalizability}
 \label{sec:generalizability}
 
 The proposed framework is designed to generalize beyond the hospital domain.
+While the individual components (ensemble learning, SHAP, cross-validation) are well-established, the systematic integration of entity-level evaluation, variance-effect reconciliation, and counterfactual analysis within a single pipeline addresses gaps in how these tools are typically applied to organizational finance.
 The four stages---domain-adaptive feature engineering, multi-model comparison, SHAP interpretation, and domain-specific validation---are applicable to any organizational setting with:
 
 \begin{enumerate}
@@ -859,13 +870,14 @@ Table~\ref{tab:sensitivity} summarizes the results.
 \toprule
 \textbf{Definition} & \textbf{Deficit (\%)} & \textbf{AUC} & \textbf{$n$} \\
 \midrule
-Net Income $< 0$ (baseline) & 41.2 & 0.836 & 825 \\
-Operating Deficit & 57.9 & 0.952 & 825 \\
+Net Income $< 0$ (baseline) & 41.4 & 0.836 & 829$^\ast$ \\
+Operating Deficit & 57.9 & 0.952 & 829$^\ast$ \\
 Two Consecutive Years & 22.7 & 0.738 & 664 \\
 \bottomrule
 \end{tabular}
 \begin{tablenotes}
 \small
+\item[$\ast$] Sensitivity analysis used slightly different preprocessing, yielding 829 observations vs.\ 825 in the main analysis.
 \item Operating Deficit = medical revenue $-$ medical cost $< 0$.
 Two Consecutive Years requires net income $< 0$ in both year $t$ and $t-1$, restricting the sample to 2020--2023 ($n = 664$).
 \end{tablenotes}
@@ -878,6 +890,13 @@ The baseline net income definition (AUC = 0.836) introduces additional noise fro
 Consecutive-year distress is the hardest to predict (AUC = 0.738) because it introduces temporal dependencies: whether a hospital experienced a loss in the \emph{prior} year is not directly captured by the current year's financial ratios.
 These results confirm that the framework is robust to the operationalization of distress, while highlighting the importance of matching the distress definition to the analytical objective.
 
+\subsubsection*{Algebraic Relationship Between Features and Target}
+We acknowledge that cost structure ratios---the dominant predictive features---bear a strong algebraic relationship to the detection target (net income deficit). Because net income is mathematically derived from revenue and costs, these features risk endogeneity. However, the ML model's utility lies not in relearning the $Revenue - Cost < 0$ accounting identity, but in identifying the specific, nonlinear thresholds and interactive conditions (e.g., how university status interacts with labor ratios) under which distress materializes across different organizational structures.
+Furthermore, the counterfactual analysis replacing external transfers with pre-shock baselines assumes no behavioral response from hospitals. In reality, hospitals facing severe deficits would likely implement cost-cutting measures or reduce services. The 83.6\% counterfactual deficit rate should therefore be interpreted as the theoretical upper bound of distress exposure, not a precise forecast of alternative historical events.
+
+\subsection{Relationship to Companion Unsupervised Analysis}
+An unsupervised approach to hospital financial pattern analysis is presented in Kim and Sun (submitted). The supervised approach presented here and the unsupervised approach in Kim and Sun (submitted) address fundamentally different analytical needs: supervised methods require binary labels and optimize for prediction of known outcomes, while unsupervised methods identify structurally unusual patterns without predefined categories. Combining both analyses in a single paper would exceed typical journal length constraints while diluting the distinct methodological contributions of each approach.
+
 \subsection{Limitations}
 \label{sec:limitations}
 
@@ -886,7 +905,7 @@ First, our panel includes only tertiary and general hospitals; long-term care an
 Second, the subsidy proxy (donation revenue) may include non-governmental donations and miss some government support recorded through other accounting channels.
 Third, the ITS analysis has only a single pre-intervention year (2019), whereas Bernal et al.~\cite{bernal2017interrupted} recommend eight; the ITS results are therefore exploratory.
 Fourth, while panel fixed effects strengthens causal interpretation relative to cross-sectional analysis, we do not establish definitive causal relationships~\cite{rosenbaum1983central}.
-Fifth, the balanced panel requirement may introduce survivorship bias by excluding hospitals that closed during the study period.
+Fifth, the balanced panel requirement excludes hospitals that entered or exited during 2019--2023, introducing survivorship bias that may underestimate distress prevalence among the broader hospital population.
 Sixth, the \texttt{year} and \texttt{subsidy\_ratio} features raise endogeneity concerns; robustness checks excluding these features should be conducted.
 Seventh, hyperparameters are fixed at defaults; systematic tuning might improve performance at the cost of overfitting risk.
 Eighth, the framework has been validated on a single domain; generalization to other organizational types (municipalities, universities) requires empirical confirmation.
@@ -898,13 +917,13 @@ Eighth, the framework has been validated on a single domain; generalization to o
 \section{Conclusion}
 \label{sec:conclusion}
 
-We proposed an explainable machine learning framework for organizational financial distress detection, comprising domain-adaptive feature engineering, multi-model comparison, SHAP-based interpretation, and domain-specific validation.
-Instantiated on Korean hospital panel data (165 hospitals, 825 observations, 2019--2023), the framework achieves AUC = 0.850 under entity-level Group K-Fold cross-validation and AUC = 0.780 under temporal validation.
+We presented a systematic explainable machine learning framework for organizational financial distress detection, comprising domain-adaptive feature engineering, multi-model comparison, SHAP-based interpretation, and domain-specific validation.
+Instantiated on Korean hospital panel data (165 hospitals, 825 observations, 2019--2023), the framework achieves AUC = 0.842 under entity-level Group K-Fold cross-validation and AUC = 0.780 under temporal validation.
 SHAP analysis reveals that cost structure ratios (material: mean $|$SHAP$|$ = 0.777; labor: 0.729) are the dominant predictive features, while external subsidies exert strong local protective effects that are invisible in global SHAP rankings due to low variance.
 Counterfactual analysis exposes a 57.5 pp gap between observed and latent distress rates, demonstrating the framework's utility for scenario analysis.
 Panel fixed effects regression provides econometric confirmation of the ML-identified features and a post-subsidy structural break of 28.9 pp ($p < 0.001$).
 
-The framework generalizes to any organizational setting with structured financial disclosures and panel data.
+The approach is designed to be adaptable to other organizational settings with structured financial disclosures and panel data.
 Future work should validate generalizability on municipal finance, university, and utility datasets; incorporate operational features (e.g., utilization rates, case mix); extend temporal coverage for more robust ITS analysis; and explore deep learning approaches with attention-based interpretability for richer feature spaces.
 
 Analysis code and data documentation are available at \url{https://github.com/yjkim0123/hospital-financial-crisis}.
@@ -931,6 +950,18 @@ Analysis code is available at \url{https://github.com/yjkim0123/hospital-financi
 \section*{Declaration of Generative AI Use}
 Generative AI tools were used for language editing and formatting assistance during manuscript preparation.
 All scientific content, data analysis, interpretation, and conclusions are solely the work of the authors, who take full responsibility for the accuracy and integrity of this paper.
+
+% ================================================================
+% CONFLICT OF INTEREST
+% ================================================================
+\section*{Conflict of Interest}
+The authors declare no conflict of interest.
+
+% ================================================================
+% FUNDING
+% ================================================================
+\section*{Funding Statement}
+This research received no external funding.
 
 
 % ═══════════════════════════════════════════════════════
@@ -965,11 +996,11 @@ This research received no external funding.
 % ═══════════════════════════════════════════════════════
 %  AUTHOR BIOS
 % ═══════════════════════════════════════════════════════
-\begin{IEEEbiography}{YONGJUN KIM}
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{kim_photo.jpg}}]{YONGJUN KIM}
 received the B.B.A.\ degree from Jeju National University, Republic of Korea, in 2019, the M.S.\ degree in computer engineering from Hannam University, Republic of Korea, in 2021, and the Ph.D.\ degree in computer engineering from Jeju National University, Republic of Korea, in 2024. He is currently a Lecturer with the Department of Software, Ajou University, Suwon, Republic of Korea. His research interests include explainable artificial intelligence, machine learning for financial applications, and healthcare data analytics.
 \end{IEEEbiography}
 
-\begin{IEEEbiography}{EUN JUNG SUN}
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{sun_photo.jpg}}]{EUN JUNG SUN}
 received the B.B.A.\ degree, the M.S.\ degree in science, and the Ph.D.\ degree in business administration from Sungkyunkwan University, Republic of Korea. She is currently an Associate Professor with the Department of Accounting, College of Economics and Business Administration, Hannam University, Daejeon, Republic of Korea. She serves as a member of the Daejeon Metropolitan City 2050 Carbon Neutrality and Green Growth Committee. Her research interests include financial accounting, machine learning applications in finance, and corporate sustainability.
 \end{IEEEbiography}
 

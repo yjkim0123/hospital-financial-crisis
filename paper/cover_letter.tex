@@ -1,0 +1,37 @@
+\documentclass[11pt]{letter}
+\usepackage[margin=1in]{geometry}
+\usepackage{hyperref}
+
+\signature{Yongjun Kim \\ Department of Software, Ajou University \\ Suwon 16499, Republic of Korea \\ Email: yjkim0123@ajou.ac.kr}
+
+\address{Yongjun Kim \\ Department of Software \\ Ajou University \\ Suwon 16499, Republic of Korea}
+
+\begin{document}
+
+\begin{letter}{Editor-in-Chief \\ IEEE Access}
+
+\opening{Dear Editor,}
+
+We are pleased to submit our manuscript entitled \textbf{``An Explainable Machine Learning Framework for Organizational Financial Distress Detection: Evidence from Korean Hospital Panel Data''} for consideration for publication in \textit{IEEE Access}.
+
+This paper proposes a reusable four-stage explainable machine learning framework for detecting financial distress in non-market organizations. Unlike existing approaches that focus on publicly traded corporations, our framework addresses organizations---such as hospitals, universities, and public institutions---that lack stock market signals and face fundamentally different distress dynamics.
+
+We instantiate the framework on Korean hospital panel data (165 hospitals, 825 observations, 2019--2023), demonstrating:
+
+\begin{itemize}
+\item XGBoost achieves AUC = 0.842 under entity-level Group K-Fold cross-validation, which prevents within-entity data leakage inherent in standard CV on panel data.
+\item SHAP analysis reveals that cost structure ratios (material and labor) are the dominant predictive features, while external subsidies show strong local protective effects but low global importance due to limited variance.
+\item Counterfactual analysis exposes a 57.5 percentage point gap between observed and latent distress rates, demonstrating the ``transfer masking'' phenomenon where temporary subsidies suppress reported distress while structural deterioration continues.
+\item Panel fixed effects regression provides econometric triangulation, confirming a post-subsidy structural break of 28.9 percentage points ($p < 0.001$).
+\end{itemize}
+
+We believe this work is well-suited for \textit{IEEE Access} because it bridges machine learning methodology with an important real-world application, providing both technical contributions (entity-level CV for panel data, variance-vs-effect size reconciliation of SHAP and regression) and domain insights relevant to healthcare policy. The framework is designed to generalize to any organizational setting with structured financial disclosures.
+
+This manuscript has not been published previously, is not under consideration for publication elsewhere, and its publication is approved by all authors. The authors declare no conflicts of interest.
+
+Analysis code and data documentation are publicly available at: \url{https://github.com/yjkim0123/hospital-financial-crisis}.
+
+\closing{Sincerely,}
+
+\end{letter}
+\end{document}
