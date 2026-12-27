@@ -28,8 +28,7 @@ This repository contains the analysis code for studying the financial impact of 
 │   └── ml_comparison_results.json   # ML comparison experiment results
 ├── paper/
 │   ├── main_peerj.tex              # LaTeX manuscript
-│   ├── refs.bib                    # BibTeX references
-│   └── REVIEWER_SIMULATION_PEERJ.md
+│   └── refs.bib                    # BibTeX references
 ├── figures/
 │   ├── fig_financial_trajectory.png
 │   ├── fig_counterfactual.png
